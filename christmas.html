@@ -64,7 +64,7 @@ section+section::before{content:'';display:block;width:44px;height:44px;margin:2
 .sres li b{display:block;font-weight:600;font-size:.92rem;line-height:1.25}.sres li span{display:block;font-size:.8rem;color:var(--muted);line-height:1.3}
 .sres .more2{margin:8px 0 0;font-size:.9rem}.sres .empty a{margin-right:8px}.sres .empty p{margin:6px 0}
 .nsrch{padding:0 12px!important}
-.pick select{font:inherit;font-size:.9rem;border:1px solid #d8ccba;background:var(--bg);color:var(--ink);border-radius:999px;padding:0 12px;min-height:40px;max-width:240px;cursor:pointer}
+.pickrow{margin:-8px 0 14px}.pick select{font:inherit;font-size:.9rem;border:1px solid #d8ccba;background:var(--bg);color:var(--ink);border-radius:999px;padding:0 12px;min-height:40px;max-width:240px;cursor:pointer}
 .pick select:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
 .shelf .grid{grid-template-columns:repeat(4,minmax(0,1fr))}.seeall{text-align:center;margin:18px 0 0}
 .btn2{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 22px;border-radius:999px;border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;background:#fffdf9}.btn2:hover{background:var(--ink);color:#fff}
@@ -110,7 +110,7 @@ function track(n,d){if(window.umami)try{umami.track(n,d)}catch(x){}}
 function pick(card,i){var b=card.querySelectorAll('.sw'),v=card.querySelectorAll('.vb'),s=b[i];if(!s)return;var m=card.querySelector('img.main');if(s.dataset.srcset)m.srcset=s.dataset.srcset;m.src=s.dataset.img;m.alt=s.dataset.alt;card.querySelector('.vn').textContent=s.dataset.l;b.forEach(function(x,j){x.classList.toggle('on',j==i);x.setAttribute('aria-pressed',j==i?'true':'false')});v.forEach(function(x,j){x.hidden=j!=i});var a=card.querySelector('a.art'),btn=v[i]&&v[i].querySelector('a.btn');if(a&&btn){a.href=btn.href;a.dataset.umamiEventDesign=btn.dataset.umamiEventDesign;a.dataset.umamiEventStore=btn.dataset.umamiEventStore}}
 /* filters: chips + state/country picker; deep links #gifts-pets, #quotes-funny, #posters-usa, #posters-us-ut, #paintings-c-france */
 var PFX={'christmas-gifts':'gifts','quotes':'quotes','travel-posters':'posters','travel-paintings':'paintings'};
-function applyF(sec,f){var g=sec.querySelector('.chips');if(!g)return;var sel=g.querySelector('select'),c=g.querySelector('button[data-f="'+f+'"]'),o=null;
+function applyF(sec,f){var g=sec.querySelector('.chips');if(!g)return;var sel=sec.querySelector('.pickrow select'),c=g.querySelector('button[data-f="'+f+'"]'),o=null;
  if(!c&&f&&sel){o=sel.querySelector('option[value="'+f+'"]');if(o)c=g.querySelector('button[data-f="'+o.dataset.p+'"]')}
  if(!c){c=g.querySelector('button[data-f=""]');f=''}if(!o&&c.dataset.f!==f)f=c.dataset.f;if(sel)sel.value=o?f:'';
  g.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b===c?'true':'false')});
@@ -119,7 +119,7 @@ function applyF(sec,f){var g=sec.querySelector('.chips');if(!g)return;var sel=g.
 function fromHash(){var h=location.hash.slice(1),m=h.match(/^(gifts|quotes|posters|paintings)-([a-z-]+)$/),hit=null;Object.keys(PFX).forEach(function(id){var sec=document.getElementById(id);if(sec){applyF(sec,m&&PFX[id]===m[1]?m[2]:'');if(m&&PFX[id]===m[1])hit=sec}});if(hit)hit.scrollIntoView();return !!m}
 function setF(sec,f){applyF(sec,f);history.pushState(null,'',f?'#'+PFX[sec.id]+'-'+f:location.pathname+location.search);track('filter',{section:sec.id,f:f||'all'})}
 window.addEventListener('popstate',fromHash);
-document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('.chips select');if(s)setF(s.closest('section'),s.value)});
+document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('.pickrow select');if(s)setF(s.closest('section'),s.value)});
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.chips button');if(c){setF(c.closest('section'),c.dataset.f);return}var s=e.target.closest&&e.target.closest('.sw');if(s){pick(s.closest('.card'),+s.dataset.i);track('style-swatch',{card:(s.closest('.card').id||'shelf')})}});
 /* pin landing: outline the card, jump straight to it, and jump again once images and fonts have loaded (panel #7) */
 var userMoved=false;['wheel','touchstart','keydown'].forEach(function(t){window.addEventListener(t,function(){userMoved=true},{passive:true,once:true})});

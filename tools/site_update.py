@@ -26,7 +26,7 @@ os.chdir(ROOT)
 
 PAGES = ['index.html', 'family-gifts.html', 'quotes.html', 'travel-posters.html',
          'travel-paintings.html', 'christmas.html', 'about.html', 'privacy.html',
-         'legal.html', 'tokushoho.html', '404.html']
+         'legal.html', 'tokushoho.html', '404.html', 'favourites.html']
 
 def rd(f): return open(f, encoding='utf-8').read()
 def wr(f, s): open(f, 'w', encoding='utf-8').write(s)

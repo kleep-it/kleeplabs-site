@@ -84,8 +84,13 @@ def new_items():
         if x.get('tp') == 'published' and x.get('tp_id'):
             t = (tpd.get(x['code']) or {}).get('t', {}).get('t') or r['title (Redbubble/TeePublic)']
             tp = f"https://www.teepublic.com/t-shirt/{x['tp_id']}-{tp_slug(t)}"
+        title = r['title (Redbubble/TeePublic)']
+        if x['kind'] == 'U' and tpd.get(x['code']):
+            r = dict(r); tt = tpd[x['code']].get('t', {})
+            title = tt.get('t') or title
+            if tt.get('d'): r['description'] = tt['d']
         items.append(dict(code=x['code'], kind=x['kind'], rb=str(x['rb_id']), src=f"{OUT}/{x['src']}",
-                          tp=tp, row=r, title=r['title (Redbubble/TeePublic)']))
+                          tp=tp, row=r, title=title))
     return items
 
 # ---------------------------------------------------------------- markup
@@ -139,7 +144,7 @@ def swap_store_pairs(s):
         s = s.replace(a, b)
     return s
 
-NAV_ITEMS = [('family-gifts', 'Family gifts', 'Family'), ('quotes', 'Quotes', 'Quotes'),
+NAV_ITEMS = [('family-gifts', 'Family &amp; hobby gifts', 'Gifts'), ('quotes', 'Quotes', 'Quotes'),
              ('travel-posters', 'Travel posters', 'Posters'), ('travel-paintings', 'Travel paintings', 'Paintings'),
              ('christmas', 'Christmas gifts', 'Xmas')]
 def nav(page):
@@ -240,7 +245,12 @@ def quote_tags(code, author):
     if re.search(r'Austen|Swift|Barrie|Shakespeare|Twain|Wilde|Khayy|Hubbard', author): t += ' writers'
     return t
 
-def family_tags(title):
+def family_tags(title, code=''):
+    n = int(code[1:4]) if code[1:4].isdigit() else 0
+    if 35 <= n <= 41: return 'japan'
+    if 42 <= n <= 48: return 'ballet'
+    if 49 <= n <= 54: return 'sports'
+    if 55 <= n <= 60: return 'europe'
     t = title.lower()
     if 'retired' in t: return 'retirement'
     if 'in-law' in t or 'mil ' in t or 'married into' in t: return 'inlaws'
@@ -248,6 +258,7 @@ def family_tags(title):
     return 'parents'
 
 def split_title(t):
+    t = re.sub(r"(,| –)?\s+Funny\s+[\w' &-]*?(Gift|Shirt|Learner|Humou?r)$|,\s*[\w' &-]*?(Gift|Shirt|Learner|Humou?r)$|,\s+Funny\s+[\w' &-]+$", '', t)
     t = re.sub(r',? ?(Funny )?(Retirement|In-Law|MIL|Dad|Anniversary)? ?Gift$', '', t).strip()
     t = re.sub(r', Funny Retirement$', '', t)
     if ' – ' in t: a, b = t.split(' – ', 1)
@@ -359,19 +370,19 @@ def main():
         alt = it['title']; name = slug(it['title'])
         v = card_image(it['src'], name)
         rbu = f'https://www.redbubble.com/shop/ap/{it["rb"]}'
-        tags = family_tags(it['title'])
+        tags = family_tags(it['title'], it['code'])
         cards.append((tags, simple_card(did, tags, rbu, it['tp'], h3, a, alt, name, v)))
         anchors[did] = 'g'
         if did not in have:
             S.append(search_entry(did, 'family-gifts', 'Family gifts', h3, a, f'img/d/{name}-300.webp?v={v}', alt,
                                   r['main tag'] + ' ' + r['supporting tags (14)'].replace(',', ' ') + ' gift ' + tags,
                                   r['description'][:220], rbu, 'Redbubble', tags))
-    order = {'inlaws': 0, 'parents': 1, 'reunion': 2, 'retirement': 3}
+    order = {'inlaws': 0, 'parents': 1, 'reunion': 2, 'retirement': 3, 'japan': 4, 'ballet': 5, 'sports': 6, 'europe': 7}
     cards.sort(key=lambda x: order[x[0]])
     tpl = rd('quotes.html')
     head_end = tpl.find('<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ItemList"')
-    title = 'Funny family and retirement gift T-shirts – in-laws, grandparents, retirees – KleepLabs'
-    desc = 'Funny gift T-shirts for in-laws, dads, grandparents, bonus mums and retirees: bold lettering designs printed, sold and shipped by Redbubble.'
+    title = 'Funny gift T-shirts for family, retirees, Japanese learners, dancers and sports fans – KleepLabs'
+    desc = 'Funny gift T-shirts for in-laws, dads, grandparents, retirees, Japanese learners, ballet dancers, sports fans and Europe lovers: retro illustrations printed, sold and shipped by Redbubble and TeePublic.'
     fg = tpl[:head_end] + '</head>\n' + tpl[tpl.find('<body'):]
     fg = re.sub(r'<title>.*?</title>', f'<title>{e(title)}</title>', fg)
     fg = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc)}">', fg)
@@ -385,10 +396,14 @@ def main():
              '<button type="button" data-f="inlaws" aria-pressed="false">In-laws</button>'
              '<button type="button" data-f="parents" aria-pressed="false">Parents &amp; grandparents</button>'
              '<button type="button" data-f="reunion" aria-pressed="false">Family &amp; anniversaries</button>'
-             '<button type="button" data-f="retirement" aria-pressed="false">Retirement</button></div>')
-    main = ('<main id="main"><section id="family-gifts"><p class="kick">Family gifts</p><h1 class="h2">Funny family and retirement gift T-shirts</h1>'
-            '<p class="intro sub">For the in-laws, dads, grandparents, bonus mums and anyone about to retire: bold lettering designs on T-shirts, stickers and mugs, sold on Redbubble.</p>'
-            + chips + '<p class="count"><span class="cnt" role="status" aria-live="polite"></span></p><h2 class="vh">All family gift designs</h2><div class="grid">'
+             '<button type="button" data-f="retirement" aria-pressed="false">Retirement</button>'
+             '<button type="button" data-f="japan" aria-pressed="false">Japanese learners</button>'
+             '<button type="button" data-f="ballet" aria-pressed="false">Ballet &amp; dance</button>'
+             '<button type="button" data-f="sports" aria-pressed="false">Sports</button>'
+             '<button type="button" data-f="europe" aria-pressed="false">Europe humour</button></div>')
+    main = ('<main id="main"><section id="family-gifts"><p class="kick">Family &amp; hobby gifts</p><h1 class="h2">Funny gift T-shirts for family and hobbies</h1>'
+            '<p class="intro sub">For the in-laws, dads, grandparents and new retirees, Japanese learners, ballet families, sports fans and Europe lovers: retro illustrated designs on T-shirts, stickers and mugs, sold on Redbubble and TeePublic.</p>'
+            + chips + '<p class="count"><span class="cnt" role="status" aria-live="polite"></span></p><h2 class="vh">All family and hobby gift designs</h2><div class="grid">'
             + ''.join(c for _, c in cards) + '</div>'
             f'<p class="more store">See all KleepLabs designs <a href="{RB_SHOP}" target="_blank" rel="noopener" data-umami-event="store-click" data-umami-event-section="family-gifts" data-umami-event-store="Redbubble">on Redbubble</a></p></section></main>')
     fg = fg[:fg.find('<main id="main">')] + main + fg[fg.find('</main>') + len('</main>'):]
@@ -397,10 +412,11 @@ def main():
     # ---- home: family shelf first, Christmas shelf last
     h = rd('index.html')
     if 'id="fav-family-gifts"' not in h:
-        shelf = ('<section id="fav-family-gifts" class="shelf"><h2><a href="family-gifts">Family gifts</a></h2>'
-                 '<p class="intro sub">Funny gifts for in-laws, dads, grandparents and retirees.</p><div class="grid">'
-                 + ''.join(c for _, c in cards[:2] + cards[4:6] + [x for x in cards if x[0] == 'retirement'][:4]).replace('<article class="card" id="', '<article class="card" data-x="') +
-                 f'</div><p class="seeall"><a class="btn2" href="family-gifts">See all {len(cards)} family gift designs <span aria-hidden="true">→</span></a></p></section>')
+        pick = lambda k, n: [x for x in cards if x[0] == k][:n]
+        shelf = ('<section id="fav-family-gifts" class="shelf"><h2><a href="family-gifts">Family &amp; hobby gifts</a></h2>'
+                 '<p class="intro sub">Funny gifts for in-laws, grandparents, retirees, Japanese learners, dancers and sports fans.</p><div class="grid">'
+                 + ''.join(c for _, c in pick('inlaws', 2) + pick('retirement', 2) + pick('japan', 2) + pick('ballet', 1) + pick('sports', 1)).replace('<article class="card" id="', '<article class="card" data-x="') +
+                 f'</div><p class="seeall"><a class="btn2" href="family-gifts">See all {len(cards)} family and hobby gift designs <span aria-hidden="true">→</span></a></p></section>')
         h = h.replace('<main id="main">', '<main id="main">' + shelf, 1)
     m = re.search(r'<section id="fav-christmas" class="shelf">.*?</section>', h, flags=re.S)
     if m:

@@ -72,6 +72,8 @@ def load_csv(name):
     ps.sort(key=lambda p: ('finished' in p, len(p)))
     return list(csv.DictReader(open(ps[0], encoding='utf-8-sig')))
 
+RBD = json.load(open(f'{OUT}/pod/data/rb_data.json'))
+UTH = json.load(open('/home/claude/u_theme.json')) if os.path.exists('/home/claude/u_theme.json') else {}
 def new_items():
     rows = json.load(open('/home/claude/new_rows.json'))
     tpd = json.load(open(f'{OUT}/pod/data/tp_data.json'))
@@ -89,6 +91,9 @@ def new_items():
             r = dict(r); tt = tpd[x['code']].get('t', {})
             title = tt.get('t') or title
             if tt.get('d'): r['description'] = tt['d']
+        if x['kind'] == 'U' and int(x['code'][1:4]) >= 61 and RBD.get(x['code'], {}).get('title_en'):
+            r = dict(r); title = RBD[x['code']]['title_en']
+            if RBD[x['code']].get('description_en'): r['description'] = RBD[x['code']]['description_en']
         items.append(dict(code=x['code'], kind=x['kind'], rb=str(x['rb_id']), src=f"{OUT}/{x['src']}",
                           tp=tp, row=r, title=title))
     return items
@@ -246,6 +251,9 @@ def quote_tags(code, author):
     return t
 
 def family_tags(title, code=''):
+    th = UTH.get(code[:4])
+    if th in ('japan', 'ballet', 'sports', 'beer'): return th
+    if th == 'france': return 'europe'
     n = int(code[1:4]) if code[1:4].isdigit() else 0
     if 35 <= n <= 41: return 'japan'
     if 42 <= n <= 48: return 'ballet'
@@ -377,12 +385,12 @@ def main():
             S.append(search_entry(did, 'family-gifts', 'Family gifts', h3, a, f'img/d/{name}-300.webp?v={v}', alt,
                                   r['main tag'] + ' ' + r['supporting tags (14)'].replace(',', ' ') + ' gift ' + tags,
                                   r['description'][:220], rbu, 'Redbubble', tags))
-    order = {'inlaws': 0, 'parents': 1, 'reunion': 2, 'retirement': 3, 'japan': 4, 'ballet': 5, 'sports': 6, 'europe': 7}
+    order = {'inlaws': 0, 'parents': 1, 'reunion': 2, 'retirement': 3, 'japan': 4, 'ballet': 5, 'sports': 6, 'europe': 7, 'beer': 8}
     cards.sort(key=lambda x: order[x[0]])
     tpl = rd('quotes.html')
     head_end = tpl.find('<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ItemList"')
-    title = 'Funny gift T-shirts for family, retirees, Japanese learners, dancers and sports fans – KleepLabs'
-    desc = 'Funny gift T-shirts for in-laws, dads, grandparents, retirees, Japanese learners, ballet dancers, sports fans and Europe lovers: retro illustrations printed, sold and shipped by Redbubble and TeePublic.'
+    title = 'Funny gift T-shirts for family, retirees, Japanese learners, dancers, sports fans and beer lovers – KleepLabs'
+    desc = 'Funny gift T-shirts for in-laws, dads, grandparents, retirees, Japanese learners, ballet dancers, sports fans, beer lovers and Europe lovers: retro illustrations printed, sold and shipped by Redbubble and TeePublic.'
     fg = tpl[:head_end] + '</head>\n' + tpl[tpl.find('<body'):]
     fg = re.sub(r'<title>.*?</title>', f'<title>{e(title)}</title>', fg)
     fg = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{e(desc)}">', fg)
@@ -400,9 +408,10 @@ def main():
              '<button type="button" data-f="japan" aria-pressed="false">Japanese learners</button>'
              '<button type="button" data-f="ballet" aria-pressed="false">Ballet &amp; dance</button>'
              '<button type="button" data-f="sports" aria-pressed="false">Sports</button>'
-             '<button type="button" data-f="europe" aria-pressed="false">Europe humour</button></div>')
+             '<button type="button" data-f="europe" aria-pressed="false">Europe humour</button>'
+             '<button type="button" data-f="beer" aria-pressed="false">Beer lovers</button></div>')
     main = ('<main id="main"><section id="family-gifts"><p class="kick">Family &amp; hobby gifts</p><h1 class="h2">Funny gift T-shirts for family and hobbies</h1>'
-            '<p class="intro sub">For the in-laws, dads, grandparents and new retirees, Japanese learners, ballet families, sports fans and Europe lovers: retro illustrated designs on T-shirts, stickers and mugs, sold on Redbubble and TeePublic.</p>'
+            '<p class="intro sub">For the in-laws, dads, grandparents and new retirees, Japanese learners, ballet families, sports fans, beer lovers and Europe lovers: retro illustrated designs on T-shirts, stickers and mugs, sold on Redbubble and TeePublic.</p>'
             + chips + '<p class="count"><span class="cnt" role="status" aria-live="polite"></span></p><h2 class="vh">All family and hobby gift designs</h2><div class="grid">'
             + ''.join(c for _, c in cards) + '</div>'
             f'<p class="more store">See all KleepLabs designs <a href="{RB_SHOP}" target="_blank" rel="noopener" data-umami-event="store-click" data-umami-event-section="family-gifts" data-umami-event-store="Redbubble">on Redbubble</a></p></section></main>')

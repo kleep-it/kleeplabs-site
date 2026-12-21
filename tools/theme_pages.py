@@ -22,7 +22,7 @@ def slug(t):
     return re.sub(r'[^a-z0-9]+', '-', t).strip('-')
 
 # Titles fixed at Luc's request (also renamed on the stores)
-TITLE_FIX = {'Retired IT Guy': 'Retired IT Pro'}
+TITLE_FIX = {}  # 'Retired IT Guy' -> 'Retired IT Pro' on hold: the artwork prints IT GUY
 
 PAGES = {
  'retirement-gifts': dict(

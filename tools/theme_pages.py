@@ -203,6 +203,7 @@ def cards_by_key(fam):
 
 
 USED_ANC = set()
+TP_FIRST = False
 
 
 def prep_card(t, a, theme_word, jp=False):
@@ -212,10 +213,10 @@ def prep_card(t, a, theme_word, jp=False):
     s = slug(t.split(' – ')[0])
     if s in USED_ANC: s = slug(t)[:60].rstrip('-')
     USED_ANC.add(s)
-    # TeePublic first when present
+    # TeePublic first when present (off since 24 Dec 2026: Luc wants Redbubble first everywhere)
     tp = re.search(r'<a class="alt-link" href="([^"]+)"[^>]*data-umami-event-store="TeePublic">or on TeePublic</a>', a)
     rb = re.search(r'<a class="btn" href="([^"]+)"[^>]*data-umami-event-store="Redbubble">Shop on Redbubble</a>', a)
-    if tp and rb:
+    if TP_FIRST and tp and rb:
         btp, brb = tp.group(0), rb.group(0)
         new_btn = (btp.replace('class="alt-link"', 'class="btn"').replace('>or on TeePublic<', '>Shop on TeePublic<')
                    .replace('aria-label="or on TeePublic:', 'aria-label="Shop on TeePublic:'))

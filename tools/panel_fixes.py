@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Website panel fixes (24 Dec 2026), applied to the published HTML in place.
+
+Idempotent: run after tools/site_update.py, tools/theme_pages.py and tools/tp_links.py.
+  1  Redbubble is the main button everywhere ("or on TeePublic" as the link); image link follows it
+  2  no line about prices in the header trust lines
+  3  shorter hero on phones (CSS)
+  5  "Shop by recipient" row on the home page + linked guide names in the gifts intro
+  6  the button names the product ("See the T-shirt on Redbubble") + a product line on shirt cards
+  7  quotes "All" view: strongest storybook pieces first, beer quotes last
+  8  mobile chip row: no magnifier chip, full labels, wraps instead of clipping
+  9  visible home H1, current design count in the home meta, no empty subtitle lines, contrast
+(4: the heart moves off the artwork, in fav.js.)
+Usage: python3 tools/panel_fixes.py
+"""
+import glob, html, json, os, re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+STATUS = '/mnt/user-data/outputs/pod/data/status.json'
+
+GUIDES = [('retirement-gifts', 'Retirement'), ('in-law-gifts', 'In-laws'), ('japanese-learner-gifts', 'Japanese learners'),
+          ('ballet-gifts', 'Ballet & dance'), ('sports-gifts', 'Sports fans'), ('beer-gifts', 'Beer lovers'),
+          ('funny-european-gifts', 'Europe lovers')]
+
+CSS = ('<style id="pf">'
+       '@media(max-width:700px){.cover{height:96px!important;object-fit:cover;object-position:50% 72%;margin-bottom:8px!important}}'
+       'h1.tag{display:block!important;font-weight:400;font-size:1.05rem;line-height:1.35;margin:0 auto 4px}'
+       '@media(max-width:700px){h1.tag{font-size:.92rem;padding:0 4px}}'
+       '.searching h1.tag,.searching .recip{display:none!important}'
+       '.recip{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:10px auto 0;max-width:1000px}'
+       '.recip .rl{font-size:.85rem;color:#5c4f42;margin-right:2px}'
+       '.recip a{border:1px solid #d8ccba;border-radius:999px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;'
+       'font-size:.85rem;color:var(--ink);text-decoration:none;background:#fff;white-space:nowrap}'
+       '.recip a:hover{border-color:var(--ink)}'
+       '@media(max-width:700px){.recip{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:0 2px 4px;scrollbar-width:none}'
+       '.recip::-webkit-scrollbar{display:none}.recip .rl{flex:none}.recip a{flex:none;min-height:34px;font-size:.8rem}}'
+       '.pt2{font-size:.78rem;color:#6b5d4f;margin:0}.ver{font-size:.8rem;margin:0;color:#5c4f42}.ver a{color:var(--ink)}.intro a{color:inherit;text-decoration-color:#b5563a;text-underline-offset:2px}'
+       '@media(max-width:700px){.pg-hub .trust.full{display:none!important}.pg-hub .trust.short{display:block!important}}'
+       'nav{flex-wrap:wrap;justify-content:center!important}'
+       '@media(max-width:700px){nav{gap:5px!important;padding:6px 6px!important}nav a{padding:0 9px!important;font-size:.82rem!important;min-height:38px}}'
+       '.intro{color:#5c4f42}::placeholder{color:#76675a!important}'
+       '.srch:focus-within{outline:3px solid #1f6feb;outline-offset:2px}'
+       '</style>')
+
+PRODUCT = {'shirt': ('T-shirt', 'T-shirt · sticker · mug'), 'travel': ('design', None)}
+
+
+def card_kind(a):
+    m = re.search(r'<img[^>]*alt="([^"]*)"', a)
+    alt = html.unescape(m.group(1)) if m else ''
+    if 'class="card city' in a or re.search(r'Travel Poster|Painting|Poster,', alt):
+        return 'travel'
+    return 'shirt'
+
+
+def store_order(a):
+    """Redbubble first: btn Redbubble, alt TeePublic, image link Redbubble."""
+    tp = re.search(r'<a class="btn" href="(https://www\.teepublic\.com[^"]*)"([^>]*)>([^<]*)</a>', a)
+    rb = re.search(r'<a class="alt-link" href="(https://www\.redbubble\.com[^"]*)"([^>]*)>or on Redbubble</a>', a)
+    if not (tp and rb):
+        return a
+    lab_tp = re.search(r'aria-label="[^:]*: ([^"]*)"', tp.group(2))
+    lab = lab_tp.group(1) if lab_tp else ''
+    did = re.search(r'data-umami-event-design="([^"]*)"', tp.group(2)).group(1)
+    new_btn = (f'<a class="btn" href="{rb.group(1)}" target="_blank" rel="noopener" aria-label="Shop on Redbubble: {lab}" '
+               f'data-umami-event="shop-click" data-umami-event-design="{did}" data-umami-event-store="Redbubble">Shop on Redbubble</a>')
+    new_alt = (f'<a class="alt-link" href="{tp.group(1)}" target="_blank" rel="noopener" aria-label="or on TeePublic: {lab}" '
+               f'data-umami-event="shop-click" data-umami-event-design="{did}" data-umami-event-store="TeePublic">or on TeePublic</a>')
+    a = a.replace(rb.group(0), '\0ALT\0').replace(tp.group(0), new_btn).replace('\0ALT\0', new_alt)
+    a = re.sub(r'(<a class="art" href=")https://www\.teepublic\.com[^"]*("[^>]*data-umami-event-store=")TeePublic(")',
+               lambda m: m.group(1) + rb.group(1) + m.group(2) + 'Redbubble' + m.group(3), a, count=1)
+    return a
+
+
+def fix_card(a):
+    a = store_order(a)
+    kind = card_kind(a)
+    word, line = PRODUCT[kind]
+    a = re.sub(r'(<a class="btn"[^>]*aria-label=")(?:Shop on|See the [\w-]+ on) (Redbubble|TeePublic):',
+               lambda m: f'{m.group(1)}See the {word} on {m.group(2)}:', a)
+    a = re.sub(r'(<a class="btn"[^>]*>)(?:Shop on|See the [\w-]+ on) (Redbubble|TeePublic)</a>',
+               lambda m: f'{m.group(1)}See the {word} on {m.group(2)}</a>', a)
+    a = a.replace('<p class="a"></p>', '').replace('<span class="alt-none" aria-hidden="true"></span>', '')
+    if line and 'class="pt2"' not in a and '<div class="btns">' in a:
+        a = a.replace('<div class="btns">', f'<p class="pt2">{line}</p><div class="btns">', 1)
+    return a
+
+
+VARIANTS = [('w186842617', [('w186842631', '2026'), ('w186843132', '2027'), ('w186843145', '2028')]),
+            ('w186841437', [('w186841450', 'UK spelling: Bonus Mum')])]
+
+
+def collapse(s):
+    """13: one card per design family; the other versions become links on it (old anchors kept)."""
+    for keep, others in VARIANTS:
+        km = re.search(r'<article class="card[^"]*"[^>]*(?:id|data-x)="' + keep + r'"[^>]*>.*?</article>', s, re.S)
+        if not km: continue
+        kc = km.group(0); links, ancs = [], []
+        for oid, label in others:
+            om = re.search(r'<article class="card[^"]*"[^>]*(?:id|data-x)="' + oid + r'"[^>]*>.*?</article>', s, re.S)
+            if om:
+                u = re.search(r'<a class="btn" href="([^"]+)"', om.group(0)).group(1)
+                st = 'Redbubble' if 'redbubble' in u else 'TeePublic'
+                links.append(f'<a href="{u}" target="_blank" rel="noopener" data-umami-event="shop-click" data-umami-event-design="{oid}" '
+                             f'data-umami-event-store="{st}" data-umami-event-via="version">{html.escape(label)}</a>')
+                ancs.append(f'<span class="anc" id="{oid}" data-x="{oid}"></span>')
+                s = s.replace(om.group(0), '', 1)
+        if links and 'class="ver"' not in kc:
+            k2 = re.sub(r'(<article class="card[^"]*"[^>]*>)', lambda m: m.group(1) + ''.join(ancs), kc, count=1)
+            k2 = k2.replace('<p class="pt2">', '<p class="ver">Also: ' + ' · '.join(links) + '</p><p class="pt2">', 1)
+            s = s.replace(kc, k2, 1)
+    return s
+
+
+CARD = re.compile(r'<article class="card[^"]*"[^>]*>.*?</article>', re.S)
+
+
+def quotes_order(s):
+    st = json.load(open(STATUS))
+    beer = {'w' + str(r['rb_id']) for r in st if r['code'].startswith('QB') and r.get('rb_id')}
+    m = re.search(r'(<h2 class="vh">All quote designs</h2><div class="grid">)(.*?)(</div>\s*(?:<div class="more|<p class="more|<button|</section>))', s, re.S)
+    if not m:
+        print('quotes grid not found'); return s
+    body = m.group(2)
+    cards = CARD.findall(body)
+    rest = CARD.sub('', body)
+    if rest.strip():
+        print('quotes grid: unexpected content kept at the end:', rest.strip()[:80])
+    first_words = ['report of my death', 'death and taxes', 'object at rest', 'malice toward none', 'anything that can go wrong', 'fall seven times',
+                   'dog is a gentleman', 'ask not what your cat']
+    def did(c): return re.search(r'id="(w\d+)"', c).group(1)
+    def text(c): return html.unescape(re.sub(r'<[^>]+>', ' ', re.search(r'<h3 class="q">(.*?)</h3>', c, re.S).group(1))).lower()
+    lead, used = [], set()
+    for w in first_words:
+        for c in cards:
+            if did(c) not in used and did(c) not in beer and w in text(c):
+                lead.append(c); used.add(did(c)); break
+    others = [c for c in cards if did(c) not in used and did(c) not in beer]
+    groups, order = {}, []
+    for c in others:
+        t = (re.search(r'data-r="([^"]*)"', c).group(1).split() or ['x'])[0]
+        if t not in groups: groups[t] = []; order.append(t)
+        groups[t].append(c)
+    mixed = []
+    while any(groups.values()):
+        for t in order:
+            if groups[t]: mixed.append(groups[t].pop(0))
+    tail = [c for c in cards if did(c) in beer]
+    new = ''.join(lead + mixed + tail)
+    assert len(lead + mixed + tail) == len(cards)
+    return s[:m.start(2)] + new + rest + s[m.end(2):]
+
+
+def page(f):
+    s = open(f, encoding='utf-8').read(); o = s
+    s = re.sub(r'fav\.js\?v=\d+', 'fav.js?v=2', s)
+    # 2 price lines
+    s = s.replace(' · prices on their pages</p>', '</p>')
+    s = s.replace('Prices, payment, shipping and returns are shown on their product pages.',
+                  'Payment, printing, shipping and returns are handled on their product pages.')
+    # 8 nav
+    s = re.sub(r'<a href="#q" class="nsrch"[^>]*>.*?</a>', '', s, flags=re.S)
+    s = s.replace('<span class="ns" aria-hidden="true">Gifts</span>', '<span class="ns" aria-hidden="true">Family gifts</span>')
+    s = s.replace('<span class="ns" aria-hidden="true">Xmas</span>', '<span class="ns" aria-hidden="true">Christmas</span>')
+    # search results template
+    s = s.replace('aria-label="Shop on \'+esc(r.st)+\': ', 'aria-label="See it on \'+esc(r.st)+\': ')
+    s = s.replace('>Shop on \'+esc(r.st)+\'</a>', '>See it on \'+esc(r.st)+\'</a>')
+    # cards
+    s = CARD.sub(lambda m: fix_card(m.group(0)), s)
+    s = collapse(s)
+    # css
+    if '</head>' in s and '<nav aria-label="Sections">' in s:
+        s = re.sub(r'<style id="pf">.*?</style>', '', s, flags=re.S)
+        s = s.replace('</head>', CSS + '</head>', 1)
+    if f == 'index.html':
+        # 9 visible H1
+        s = re.sub(r'<h1 class="vh">[^<]*</h1><p class="tag">(.*?)</p>', r'<h1 class="tag">\1</h1>', s, flags=re.S)
+        n = re.search(r'<h1 class="tag">.*?<b>(\d+) designs</b>', s, re.S)
+        if n:
+            s = re.sub(r'(<meta name="description" content="[^"]*?)\d+ designs\."', lambda m: f'{m.group(1)}{n.group(1)} designs."', s)
+            s = re.sub(r'(<meta property="og:description" content="[^"]*?)\d+ designs\."', lambda m: f'{m.group(1)}{n.group(1)} designs."', s)
+        # 5 shop by recipient
+        if 'class="recip"' not in s:
+            row = ('<div class="recip"><span class="rl">Shop by recipient:</span>' +
+                   ''.join(f'<a href="{u}" data-umami-event="recip-click" data-umami-event-guide="{u}">{html.escape(t)}</a>' for u, t in GUIDES) +
+                   '</div>')
+            s = s.replace('</form>', '</form>' + row, 1)
+        s = s.replace('<p class="intro sub">Funny gifts for in-laws, grandparents, retirees, Japanese learners, dancers and sports fans.</p>',
+                      '<p class="intro sub">Funny gifts for <a href="in-law-gifts">in-laws</a>, grandparents, <a href="retirement-gifts">retirees</a>, '
+                      '<a href="japanese-learner-gifts">Japanese learners</a>, <a href="ballet-gifts">dancers</a> and <a href="sports-gifts">sports fans</a>.</p>')
+    if f == 'quotes.html':
+        s = quotes_order(s)
+    if s != o:
+        open(f, 'w', encoding='utf-8').write(s)
+        return True
+    return False
+
+
+changed = [f for f in sorted(glob.glob('*.html')) if page(f)]
+print('changed:', ', '.join(changed))

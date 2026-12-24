@@ -8,11 +8,11 @@
   var favs = load();
   function has(id) { for (var i = 0; i < favs.length; i++) if (favs[i].id === id) return true; return false; }
 
-  var css = '.card{position:relative}.fav{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;' +
-    'background:rgba(255,255,255,.92);box-shadow:0 1px 6px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#b5563a}' +
+  var css = '.card{position:relative}.meta{position:relative}.meta>.q{padding-right:36px}.fav{position:absolute;top:4px;right:2px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;' +
+    'background:transparent;box-shadow:none;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#b5563a}' +
     '.fav svg{width:22px;height:22px}.fav[aria-pressed="true"] path{fill:#b5563a}.fav:focus-visible{outline:3px solid #2a221b;outline-offset:2px}' +
     '.fav.pop{animation:favpop .3s ease}@keyframes favpop{50%{transform:scale(1.25)}}' +
-    '.nfav{padding:0 12px!important;gap:4px}.nfav .fc{font-size:.8rem;font-weight:600}.nfav .fc:empty{display:none}' +
+    '.nfav{padding:0 12px!important;gap:4px}header .nfav{position:absolute;top:10px;right:10px;z-index:5;display:inline-flex;align-items:center;min-height:40px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(0,0,0,.2);color:#b5563a;text-decoration:none}header .nfav.on{background:#2a221b;color:#fff}header{position:relative}.nfav .fc{font-size:.8rem;font-weight:600}.nfav .fc:empty{display:none}' +
     '.favtoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a221b;color:#fff;padding:10px 16px;border-radius:999px;font-size:.9rem;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}' +
     '.favtoast.on{opacity:1}.favtoast a{color:#fff}' +
     '#favlist .grid{margin-top:8px}.favempty{color:#7a6a58}';
@@ -42,7 +42,7 @@
       i: img ? (img.currentSrc || img.src) : '',
       alt: img ? img.alt : '',
       h: btn ? btn.href : (art ? art.href : ''),
-      s: btn ? btn.textContent.replace('Shop on ', '') : '',
+      s: btn ? (btn.getAttribute('data-umami-event-store') || btn.textContent.replace(/^.* on /, '')) : '',
       p: location.pathname + (card.id ? '#' + card.id : '')
     };
   }
@@ -73,14 +73,14 @@
       b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
       count(); if (document.getElementById('favlist')) render();
     });
-    card.appendChild(b);
+    (card.querySelector('.meta') || card).appendChild(b);
   }
 
   function scan() { var c = document.querySelectorAll('article.card'); for (var i = 0; i < c.length; i++) addHeart(c[i]); }
 
   function navLink() {
-    var nav = document.querySelector('nav[aria-label="Sections"]');
-    if (!nav || nav.querySelector('.nfav')) return;
+    var nav = document.querySelector('header#top') || document.querySelector('nav[aria-label="Sections"]');
+    if (!nav || document.querySelector('.nfav')) return;
     var a = document.createElement('a'); a.href = '/favourites'; a.className = 'nfav';
     a.setAttribute('aria-label', 'My favourites');
     if (location.pathname.replace(/\.html$/, '') === '/favourites') { a.className += ' on'; a.setAttribute('aria-current', 'page'); }

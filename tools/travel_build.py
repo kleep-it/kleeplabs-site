@@ -96,8 +96,16 @@ def recount(s):
 def move_ld(s, cap=50):
     m = re.search(r'<script type="application/ld\+json">(\{"@context": "https://schema.org", "@type": "ItemList".*?)</script>', s, re.S)
     if not m: return s
+    if '"name": "KleepLabs travel posters –' in m.group(1): return s
     d = json.loads(m.group(1))
-    d['itemListElement'] = d['itemListElement'][:cap]; d['numberOfItems'] = len(d['itemListElement'])
+    slug = {cid(c): re.search(r'src="img/d/([^".?]+)\.webp', c).group(1) for c in CARD.findall(s)}
+    items = []
+    for it in d['itemListElement']:
+        u = it.get('url', '')
+        k = u.split('#')[-1] if '#' in u else None
+        if k in slug: it = dict(it, url=f'{SITE}/d/{slug[k]}')
+        items.append(it)
+    d['itemListElement'] = [dict(x, position=i + 1) for i, x in enumerate(items[:cap])]; d['numberOfItems'] = len(d['itemListElement'])
     s = s.replace(m.group(0), '')
     return s.replace('</body>', '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False) + '</script></body>', 1)
 
@@ -109,12 +117,47 @@ def region_links(cur):
     return '<p class="rlinks"><span>Region pages:</span> ' + ' · '.join(a) + '</p>'
 
 
+RLINK = {'usa': 'travel-posters-usa', 'canada': 'travel-posters-canada', 'europe': 'travel-posters-europe', 'japan': 'travel-posters-asia',
+         'asia': 'travel-posters-asia', 'australia': 'travel-posters-more', 'latam': 'travel-posters-more', 'africa': 'travel-posters-more'}
+
+
+def hub_chips(s):
+    """Main hub: region chips are links to the region pages (one region control instead of three)."""
+    s = re.sub(r'<p class="rlinks">.*?</p>', '', s, flags=re.S)
+    def ch(m):
+        f, lab = m.group(1), m.group(2)
+        if f in RLINK: return f'<a class="chipl" data-r="{f}" href="{RLINK[f]}">{lab}</a>'
+        return m.group(0)
+    s = re.sub(r'<button type="button" data-f="([\w-]+)" aria-pressed="[^"]*">([^<]*)</button>', ch, s)
+    toks = {}
+    for c in CARD.findall(s):
+        for t in dr(c).split(): toks[t] = toks.get(t, 0) + 1
+    return re.sub(r'(<a class="chipl" data-r="([\w-]+)" href="[^"]+">[^<(]*?) \(\d+\)</a>', lambda m: f'{m.group(1)} ({toks.get(m.group(2), 0)})</a>', s)
+
+
+def top_country_chips(s, toks, n=6):
+    """Region pages: chips = All + the region's top countries / states."""
+    cards = CARD.findall(s)
+    cnt = {}
+    for c in cards:
+        for t in dr(c).split():
+            if t.startswith(('c-', 'us-')): cnt[t] = cnt.get(t, 0) + 1
+    names = dict(re.findall(r'<option value="([\w-]+)"[^>]*>([^<(]*?) \(\d+\)</option>', s))
+    top = [t for t, _ in sorted(cnt.items(), key=lambda x: -x[1]) if t in names][:n]
+    chips = ''.join(f'<button type="button" data-f="{t}" aria-pressed="false">{names[t].strip()} ({cnt[t]})</button>' for t in top)
+    return re.sub(r'(<button type="button" data-f="" aria-pressed="[^"]*">All \(\d+\)</button>)(.*?)(</div>)',
+                  lambda m: m.group(1) + chips + m.group(3), s, count=1, flags=re.S)
+
+
 RCSS = ('<style id="tb">.rlinks{font-size:.88rem;color:#5c4f42;margin:4px 0 10px}.rlinks a{color:var(--ink);font-weight:600}'
-        '.rlinks a[aria-current]{text-decoration:none;color:#b5563a}</style>')
+        '.rlinks a[aria-current]{text-decoration:none;color:#b5563a}a.chipl{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1px solid #d8ccba;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-size:.9rem;white-space:nowrap}a.chipl:hover{border-color:var(--ink)}</style>')
 
 
 def region_page(base, slug, name, toks, title, desc):
     s = base
+    s = re.sub(r'<a class="chipl"[^>]*>[^<]*</a>', '', s)
+    if 'class="rlinks"' not in s:
+        s = s.replace('<h2 class="vh">All travel posters</h2>', '<p class="rlinks"></p><h2 class="vh">All travel posters</h2>', 1)
     keep = [c for c in CARD.findall(s) if set(dr(c).split()) & set(toks)]
     m = re.search(r'(<h2 class="vh">All travel posters</h2><div class="grid">)(.*?)(</div><p class="more store">)', s, re.S)
     s = s[:m.start(2)] + ''.join(keep) + s[m.end(2):]
@@ -135,6 +178,8 @@ def region_page(base, slug, name, toks, title, desc):
     s = re.sub(r'<option value="[\w-]+" data-p="([\w-]+)"[^>]*>[^<]*</option>', lambda mm: mm.group(0) if mm.group(1) in toks else '', s)
     s = re.sub(r'<optgroup label="[^"]*"></optgroup>', '', s)
     s = recount(s)
+    s = top_country_chips(s, toks)
+    s = re.sub(r'(<a href="travel-posters") class=on aria-current=page', r'\1 class=on', s, count=1)
     s = re.sub(r'<p class="rlinks">.*?</p>', region_links(slug), s, count=1, flags=re.S)
     # the ItemList lists only this region's first 50 designs
     ids = [re.search(r'src="img/d/([^".?]+)\.webp', c).group(1) for c in keep][:50]
@@ -162,6 +207,7 @@ def main():
         loc = f'<url><loc>{SITE}/travel-posters-{slug}</loc>'
         if loc not in sm:
             sm = sm.replace('</urlset>', f'{loc}<lastmod>{__import__("datetime").date.today()}</lastmod></url></urlset>')
+    wr('travel-posters.html', hub_chips(posters))
     # paintings page: kept for old pins, not indexed, canonical to posters, out of the sitemap
     p = rd('travel-paintings.html')
     if 'name="robots"' not in p:

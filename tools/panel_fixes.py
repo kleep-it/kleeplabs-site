@@ -33,13 +33,19 @@ CSS = ('<style id="pf">'
        '.recip a{border:1px solid #d8ccba;border-radius:999px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;'
        'font-size:.85rem;color:var(--ink);text-decoration:none;background:#fff;white-space:nowrap}'
        '.recip a:hover{border-color:var(--ink)}'
-       '@media(max-width:700px){.recip{gap:6px 5px}.recip .rl{width:100%;text-align:center}.recip a{min-height:40px;font-size:.8rem;padding:0 10px}}'
+       '@media(max-width:700px){.recip{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding:0 24px 4px 2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.recip::-webkit-scrollbar{display:none}.recip .rl{flex:none}.recip a{flex:none;min-height:40px;font-size:.8rem;padding:0 10px}.chips{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}}'
        '.pt2{font-size:.78rem;color:#6b5d4f;margin:0}.ver{font-size:.8rem;margin:0;color:#5c4f42}.ver a{color:var(--ink)}.intro a{color:inherit;text-decoration-color:#b5563a;text-underline-offset:2px}'
        '@media(max-width:700px){.pg-hub .trust.full{display:none!important}.pg-hub .trust.short{display:block!important}}'
        'nav{flex-wrap:wrap;justify-content:center!important}'
        '@media(max-width:700px){nav{gap:5px!important;padding:6px 6px!important}nav a{padding:0 9px!important;font-size:.82rem!important;min-height:42px}}'
        '.dl{color:inherit!important;text-decoration:underline!important;text-decoration-color:#d8ccba!important;text-underline-offset:3px}.intro{color:#5c4f42}::placeholder{color:#76675a!important}'
        '.srch:focus-within{outline:3px solid #1f6feb;outline-offset:2px}'
+       '.ga{font-size:.84rem;font-weight:600;color:#3a312b;margin:2px 0 0}.ga+.a{font-size:.78rem!important;color:#76675a!important}'
+       'section+section::before{width:auto!important;max-width:220px;height:18px!important;background:url(img/avatar.png?v=daruma) center/18px no-repeat,linear-gradient(#d8cfc4,#d8cfc4) center/100% 1px no-repeat!important;opacity:1!important}'
+       '.gnote,.fnote{font-size:.85rem!important;color:var(--muted)!important;font-style:normal}'
+       '.srch button:focus-visible{outline:3px solid #fff;outline-offset:-5px;box-shadow:0 0 0 3px #1f6feb}'
+       '.grp~.grid{grid-template-columns:repeat(auto-fill,minmax(200px,260px))!important;justify-content:start}.rlk{font-size:.88rem;margin:-4px 0 12px;color:#5c4f42}.rlk a{color:var(--ink)}'
+       '.sgrid h3.q{font:600 1.02rem/1.35 "Playfair Display",serif;margin:0}'
        '.btn .cs{display:none}@media(max-width:480px){.btn .cl{display:none}.btn .cs{display:inline}.btn{font-size:.88rem!important;min-height:42px}}'
        'nav.jump{position:static!important;top:auto!important;flex-wrap:nowrap!important;justify-content:flex-start!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0 0 2px!important;z-index:auto!important}'
        '.late{background:#fff8ec;border:1px solid #e7d3b0;border-radius:10px;padding:8px 12px;font-size:.92rem;margin:6px 0 12px;max-width:760px}'
@@ -81,9 +87,9 @@ def fix_card(a):
     word, line = PRODUCT[kind]
     a = re.sub(r'(<a class="btn"[^>]*aria-label=")(?:Shop on|See the [\w-]+ on) (Redbubble|TeePublic):',
                lambda m: f'{m.group(1)}See the {word} on {m.group(2)}:', a)
-    short = word[0].upper() + word[1:]
-    a = re.sub(r'(<a class="btn"[^>]*>)(?:<span class="bt">)?(?:Shop on |See the [\w-]+ on |<span class="cl">[^<]*</span><span class="cs">[^<]*</span> on )(Redbubble|TeePublic)(?:</span>)?</a>',
-               lambda m: f'{m.group(1)}<span class="bt"><span class="cl">See the {word}</span><span class="cs">{short}</span> on {m.group(2)}</span></a>', a)
+    short = (word[0].upper() + word[1:] + ' on') if kind == 'shirt' else 'On'
+    a = re.sub(r'(<a class="btn"[^>]*>)(?:<span class="bt">)?(?:Shop on |See the [\w-]+ on |<span class="cl">[^<]*</span><span class="cs">[^<]*</span> (?:on )?)(Redbubble|TeePublic)(?:</span>)?</a>',
+               lambda m: f'{m.group(1)}<span class="bt"><span class="cl">See the {word} on</span><span class="cs">{short}</span> {m.group(2)}</span></a>', a)
     a = a.replace('<p class="a"></p>', '').replace('<span class="alt-none" aria-hidden="true"></span>', '')
     if line and 'class="pt2"' not in a and '<div class="btns">' in a:
         a = a.replace('<div class="btns">', f'<p class="pt2">{line}</p><div class="btns">', 1)
@@ -114,6 +120,20 @@ def collapse(s):
             k2 = k2.replace('<p class="pt2">', '<p class="ver">Also: ' + ' · '.join(links) + '</p><p class="pt2">', 1)
             s = s.replace(kc, k2, 1)
     return s
+
+
+GIFT = [('pets', 'Gift for cat & dog lovers'), ('family', 'Gift for the family'), ('office', 'Gift for the office'),
+        ('food', 'Gift for food & drink lovers'), ('money', 'Gift for the budget-minded'), ('laws', 'Gift for science & logic fans'),
+        ('science', 'Gift for science fans'), ('founders', 'Gift for history buffs'), ('history', 'Gift for history & book lovers'),
+        ('writers', 'Gift for book lovers'), ('proverbs', 'Gift for Japan lovers'), ('funny', 'Funny gift for anyone')]
+
+
+def gift_angle(a):
+    if 'class="ga"' in a or 'class="card city' in a or '<p class="a">' not in a: return a
+    toks = (re.search(r'data-r="([^"]*)"', a) or [None, ''])[1].split()
+    lab = next((l for t, l in GIFT if t in toks), None)
+    if not lab: return a
+    return a.replace('<p class="a">', f'<p class="ga">{html.escape(lab)}</p><p class="a">', 1)
 
 
 CARD = re.compile(r'<article class="card[^"]*"[^>]*>.*?</article>', re.S)
@@ -162,6 +182,18 @@ def page(f):
     s = s.replace(' · prices on their pages</p>', '</p>')
     s = s.replace('Prices, payment, shipping and returns are shown on their product pages.',
                   'Payment, printing, shipping and returns are handled on their product pages.')
+    # nav current state (site_update's nav rebuild no longer runs since the magnifier chip went)
+    cur = {'family-gifts.html': 'family-gifts', 'quotes.html': 'quotes', 'christmas.html': 'christmas', 'travel-posters.html': 'travel-posters'}.get(f)
+    sub = None
+    if not cur:
+        if f.startswith('travel-posters-'): sub = 'travel-posters'
+        elif f.endswith('-gifts.html'): sub = 'family-gifts'
+    def navfix(m):
+        n = m.group(0).replace(' class=on aria-current=page', '').replace(' class=on', '')
+        if cur: n = n.replace(f'<a href="{cur}" aria-label="', f'<a href="{cur}" class=on aria-current=page aria-label="', 1)
+        if sub: n = n.replace(f'<a href="{sub}" aria-label="', f'<a href="{sub}" class=on aria-label="', 1)
+        return n
+    s = re.sub(r'<nav aria-label="Sections">.*?</nav>', navfix, s, count=1, flags=re.S)
     # 8 nav
     s = re.sub(r'<a href="#q" class="nsrch"[^>]*>.*?</a>', '', s, flags=re.S)
     s = s.replace('<span class="ns" aria-hidden="true">Gifts</span>', '<span class="ns" aria-hidden="true">Family gifts</span>')
@@ -173,6 +205,7 @@ def page(f):
         t = m.group(0)
         t = t.replace(' T-shirts, stickers and more, sold on Redbubble and TeePublic.', '')
         t = re.sub(r',? sold on Redbubble and TeePublic', '', t)
+        t = t.replace(' T-shirts, stickers and wall art on Redbubble and TeePublic.', '')
         return t
     s = re.sub(r'<p class="intro sub">.*?</p>', intro, s, flags=re.S)
     # C: late-shopper line until 10 Jan 2027
@@ -192,11 +225,35 @@ def page(f):
             row = ('<div class="recip"><span class="rl">Gift guides:</span>' +
                    ''.join(f'<a href="{u}" data-umami-event="recip-click" data-umami-event-guide="{u}">{html.escape(t)}</a>' for u, t in GUIDES) + '</div>')
             s = re.sub(r'<p class="gguide">.*?</p>', row, s, count=1, flags=re.S)
+    s = s.replace('<h4 class="q"><a class="rt"', '<h3 class="q"><a class="rt"').replace("</a></h4><p class=\"pt\">", "</a></h3><p class=\"pt\">")
+    s = re.sub(r'(?:h3\.q\.sr,)+h4\.q\{', 'h4.q{', s)
+    # M: FAQPage on the guides
+    if f.endswith('-gifts.html') and f != 'family-gifts.html' and '<section class="faq"' in s:
+        fq = re.search(r'<section class="faq".*?</section>', s, re.S).group(0)
+        qa = re.findall(r'<h3>(.*?)</h3><p>(.*?)</p>', fq, re.S)
+        ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": html.unescape(re.sub(r'<[^>]+>', '', q)),
+             "acceptedAnswer": {"@type": "Answer", "text": html.unescape(re.sub(r'<[^>]+>', '', a))}} for q, a in qa]}
+        s = re.sub(r'<script type="application/ld\+json" id="faqld">.*?</script>', '', s, flags=re.S)
+        s = s.replace('</body>', '<script type="application/ld+json" id="faqld">' + json.dumps(ld, ensure_ascii=False) + '</script></body>', 1)
+    if f == 'family-gifts.html':
+        s = re.sub(r'<title>[^<]*</title>', '<title>Funny Family Gift T-Shirts: In-Laws, Retirees, Hobbies | KleepLabs</title>', s, count=1)
+        s = re.sub(r'(<meta property="og:title" content=")[^"]*', r'\1Funny Family Gift T-Shirts: In-Laws, Retirees, Hobbies', s, count=1)
+    if f == 'index.html' and 'class="rlk"' not in s:
+        s = s.replace('<p class="intro sub">Cities and landscapes with the place name in travel-poster lettering.</p>',
+                      '<p class="intro sub">Cities and landscapes with the place name in travel-poster lettering.</p><p class="rlk">By region: '
+                      '<a href="travel-posters-usa">USA</a> · <a href="travel-posters-canada">Canada</a> · <a href="travel-posters-europe">Europe</a> · '
+                      '<a href="travel-posters-asia">Asia</a> · <a href="travel-posters-more">Australia &amp; more</a></p>', 1)
     # search results template
     s = s.replace('aria-label="Shop on \'+esc(r.st)+\': ', 'aria-label="See it on \'+esc(r.st)+\': ')
     s = s.replace('>Shop on \'+esc(r.st)+\'</a>', '>See it on \'+esc(r.st)+\'</a>')
     # cards
     s = CARD.sub(lambda m: fix_card(m.group(0)), s)
+    if f in ('quotes.html', 'christmas.html') or f == 'index.html':
+        def ga(m):
+            c = m.group(0)
+            return gift_angle(c) if f != 'index.html' or re.search(r'data-r="[^"]*\b(pets|founders|writers|laws|office|food|money|proverbs|science|history)\b', c) else c
+        s = CARD.sub(ga, s)
     s = collapse(s)
     s = re.sub(r'(data-umami-event-store="(\w+)" data-umami-event-via="version")>([^<]+)</a>', lambda m: f'{m.group(1)} aria-label="{m.group(3)} version on {m.group(2)} (opens in a new tab)">{m.group(3)}</a>', s)
     # css

@@ -16,15 +16,17 @@ KEEP = 24
 CARD = re.compile(r'<article class="card city"[^>]*>.*?</article>', re.S)
 GRID = re.compile(r'(<h2 class="vh">All travel posters</h2><div class="grid">)(.*?)(</div><p class="more store">)', re.S)
 MARK = '<!--split-->'
+AZ_MARK, AZ_END = '<!--az-->', '<!--/az-->'
+AZCSS = '<style id="azcss">.az{margin:18px 0;font-size:.88rem;color:#5c4f42}.az summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}.az a{color:var(--ink)}</style>'
 
 
 def loader(part, total):
     return (MARK + '<script id="lazyrest">(function(){var U="' + part + '",T=' + str(total) + ',K=' + str(KEEP) +
             ',done=false,busy=null,sec=document.getElementById("travel-posters");if(!sec)return;'
-            'function load(){if(done)return Promise.resolve();if(busy)return busy;busy=fetch(U).then(function(r){return r.text()}).then(function(h){'
+            'function load(){if(done)return Promise.resolve();if(busy)return busy;var mb=sec.querySelector(".more24");if(mb){mb.textContent="Loading…";mb.setAttribute("aria-busy","true")}busy=fetch(U).then(function(r){return r.text()}).then(function(h){if(mb)mb.removeAttribute("aria-busy");'
             'sec.querySelector(".grid").insertAdjacentHTML("beforeend",h);done=true}).catch(function(){busy=null});return busy}'
             'function fix(){if(done||sec.__f)return;var ct=sec.querySelector(".count .cnt")||sec.querySelector(".count");'
-            'if(ct)ct.textContent="Showing all "+T+" travel posters";var mb=sec.querySelector(".more24");if(!mb){mb=document.createElement("button");'
+            'if(ct)ct.textContent="Showing "+K+" of "+T+" travel posters";var mb=sec.querySelector(".more24");if(!mb){mb=document.createElement("button");'
             'mb.type="button";mb.className="more24";sec.querySelector(".grid").insertAdjacentElement("afterend",mb)}'
             'mb.textContent="Show 24 more ("+(T-K)+" left)";mb.hidden=false}fix();'
             'document.addEventListener("click",function(e){if(done)return;var t=e.target.closest&&e.target.closest("#travel-posters .chips button,#travel-posters .more24");'
@@ -51,8 +53,17 @@ def split():
         assert CARD.sub('', rest).strip() == '', f
         part = 'parts/' + f
         open(part, 'w', encoding='utf-8').write(''.join(cards[KEEP:]))
+        az = sorted({(re.sub(r'<[^>]+>', '', re.search(r'<h3 class="q">(.*?)</h3>', c, re.S).group(1)).strip(),
+                      re.search(r'src="img/d/([^".?]+)\.webp', c).group(1)) for c in cards}, key=lambda x: x[0].lower())
+        seen, links = set(), []
+        for name, slug in az:
+            if name in seen: continue
+            seen.add(name); links.append(f'<a href="d/{slug}">{name}</a>')
+        azh = (f'<details class="az"><summary>All {len(links)} places, A–Z</summary><p>' + ' · '.join(links) + '</p></details>')
         s = s[:m.start(2)] + head + s[m.end(2):]
+        s = s.replace('</div><p class="more store">', '</div>' + AZ_MARK + azh + AZ_END + '<p class="more store">', 1)
         s = s.replace('</body>', loader(part, len(cards)) + '</body>', 1)
+        if 'id="azcss"' not in s: s = s.replace('</head>', AZCSS + '</head>', 1)
         open(f, 'w', encoding='utf-8').write(s)
         print(f'{f}: {KEEP} of {len(cards)} cards inline, {len(s)//1024} KB')
 
@@ -63,9 +74,11 @@ def unsplit():
         if MARK not in s: continue
         part = 'parts/' + f
         rest = open(part, encoding='utf-8').read()
+        s = re.sub(re.escape(AZ_MARK) + r'.*?' + re.escape(AZ_END), '', s, flags=re.S)
         m = GRID.search(s)
         s = s[:m.end(2)] + rest + s[m.end(2):]
         s = re.sub(re.escape(MARK) + r'<script id="lazyrest">.*?</script>', '', s, flags=re.S)
+        s = re.sub(re.escape(AZ_MARK) + r'.*?' + re.escape(AZ_END), '', s, flags=re.S)
         open(f, 'w', encoding='utf-8').write(s)
         print('unsplit', f)
 

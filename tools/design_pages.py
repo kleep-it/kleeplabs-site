@@ -6,7 +6,10 @@ Each page: design title as H1, the subtitle, the 600 px image, the same store bu
 its collection, its own title / description / og:image / canonical, BreadcrumbList + CreativeWork
 JSON-LD (no prices, no offers). Card titles on the site link to these pages; all go in sitemap.xml.
 """
-import datetime, glob, html, json, os, re
+import datetime, glob, html, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mockups
+DESC = json.load(open('/home/claude/build/desc.json')) if os.path.exists('/home/claude/build/desc.json') else {}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -83,7 +86,9 @@ CSS = (FONTS + ':root{--bg:#f4efe6;--ink:#2a221b;--muted:#6b5d4f;--accent:#b5563
        'footer{max-width:1000px;margin:30px auto;padding:16px;font-size:.85rem;color:var(--muted);border-top:1px solid #e3d8c6}'
        '.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:6px 10px;z-index:9}.top{position:relative;padding-right:64px}'
        '@media(max-width:760px){.d{grid-template-columns:1fr;gap:16px}.g{grid-template-columns:repeat(3,minmax(0,1fr))}.top{flex-wrap:wrap}'
-       '.top nav{width:100%;display:flex;flex-wrap:wrap;gap:6px}.top nav a{margin:0;border:1px solid #d8ccba;border-radius:999px;padding:0 9px;min-height:42px;display:inline-flex;align-items:center;background:#fff;font-size:.8rem}.top nav{gap:5px}}'
+       '.top{padding-right:16px}.top nav{width:100%;display:flex;flex-wrap:wrap;gap:6px}.top nav a{margin:0;border:1px solid #d8ccba;border-radius:999px;padding:0 9px;min-height:42px;display:inline-flex;align-items:center;background:#fff;font-size:.8rem}.top nav{gap:5px}}'
+       '.story{font-size:1rem;line-height:1.55;color:#3a312b;margin:16px 0 0;max-width:460px}.mock{margin:18px 0 0;max-width:300px}.mock img{width:100%;height:auto;border-radius:10px;display:block}.mock figcaption{font-size:.78rem;color:var(--muted);margin-top:4px}'
+       '.g a span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 .9rem/1.3 "Playfair Display",serif}'
        '.btn .cs{display:none}.gift{font-size:.95rem;margin:12px 0 0}.gift a{color:var(--accent);font-weight:600}'
        ':focus-visible{outline:3px solid #1f6feb;outline-offset:2px}')
 GUIDES = {'retirement-gifts': ('Retirees', 'Retirement Gift', 'Retirement gifts'), 'in-law-gifts': ('In-laws', 'In-Law Gift', 'In-law gifts'),
@@ -92,18 +97,50 @@ GUIDES = {'retirement-gifts': ('Retirees', 'Retirement Gift', 'Retirement gifts'
           'beer-gifts': ('Beer lovers', 'Beer Lover Gift', 'Beer gifts'), 'funny-european-gifts': ('Europe lovers', 'Europe Travel Gift', 'European gifts')}
 
 
+def story(d):
+    t = DESC.get(d['id'], '')
+    if not t: return ''
+    out = []
+    for sen in re.split(r'(?<=[.!?])\s+', t):
+        if not sen or sen.startswith(('“', '"', '«', '„')) or re.match(r'^—', sen): continue
+        if re.search(r'original KleepLabs|made for dark shirts|framed like a vintage postcard|works on light and dark|A gift for', sen): continue
+        if sen.startswith('Drawn as a flat'): continue
+        out.append(sen)
+        if len(' '.join(out)) > 150 or len(out) == 2: break
+    s = ' '.join(out)
+    return s if 40 <= len(s) <= 320 else ''
+
+
 def fit(t, n=65):
     return t if len(t) <= n else t[:n - 1].rsplit(' ', 1)[0].rstrip(' ,;:–-') + '…'
+
+
+def travel_parts(alt, slug):
+    a = alt.replace(' Travel Humor, Retro Poster', ' Funny Travel Poster').replace(' Travel Humor', ' Funny Travel Poster')
+    place, _, rest = a.partition(' – ')
+    if not rest: return place, a, ''
+    rest = rest.strip()
+    if re.search(r'-\d+$', slug): rest += ' (version ' + re.search(r'-(\d+)$', slug).group(1) + ')'
+    return place, rest, a
+
+
+def travel_title(alt, slug, country):
+    place, rest, _ = travel_parts(alt, slug)
+    m = re.match(r'(.*?)(Funny Travel Poster|Travel Poster|Painting)(?:, (.*))?$', rest)
+    if m:
+        motif, kind, style = m.group(1).strip(), m.group(2), (m.group(3) or '').strip()
+        t = f'{place} {motif} {kind}'.replace('  ', ' ') + (f' – {style}' if style else '')
+    else:
+        t = f'{place} – {rest}'
+    if country and country.lower() not in t.lower() and len(t) + len(country) + 2 <= 52: t += f', {country}'
+    return t + ' | KleepLabs' if len(t) <= 53 else fit(t)
 
 
 def seo_title(d, sec_url, guide):
     t, sub = d['title'], d['sub']
     if 'card city' in d['card']:
-        place = t
         country = d['pt'].split(' ·')[0] if d['pt'] else ''
-        kind = 'Travel Painting' if d.get('label', sub).startswith('Painting') else 'Travel Poster'
-        base = f'{place} {kind}' + (f', {country}' if country and country.lower() != place.lower() else '')
-        return fit(base + ' | KleepLabs') if len(base) <= 52 else fit(base)
+        return travel_title(d['alt'], d['slug'], country)
     if sec_url == 'quotes':
         q = t.strip('“”"').rstrip('.')
         author = sub.split(',')[0].strip() if sub else ''
@@ -124,19 +161,29 @@ def page(d, sec_name, sec_url, more, guide=None):
     url = f'{SITE}/d/{d["slug"]}'
     kind = 'travel poster' if 'card city' in d['card'] else 'design'
     name = seo_title(d, sec_url, guide)
+    travel = 'card city' in d['card']
+    if travel: d = dict(d, sub=travel_parts(d['alt'], d['slug'])[1])
+    has_tp = 'teepublic.com' in d['btns']
+    stores = 'Redbubble and TeePublic' if has_tp else 'Redbubble'
     bc_name, bc_url = (GUIDES[guide][2], guide) if guide else (sec_name, sec_url)
     desc = (f'{d["alt"]}. An original illustrated KleepLabs {"design" if kind == "design" else "travel design"}, '
-            f'printed and shipped by Redbubble and TeePublic on T-shirts, stickers and more.')[:300]
+            f'printed and shipped by {"Redbubble and TeePublic" if "teepublic.com" in d["btns"] else "Redbubble"} on T-shirts, stickers and more.')[:300]
+    if travel and re.search(r'-\d+$', d['slug']): desc = desc.replace(d['alt'] + '.', f"{d['alt']} (version {re.search(r'-(\d+)$', d['slug']).group(1)}).", 1)
     btns = re.sub(r'aria-label="[^"]*"', lambda m: m.group(0), d['btns'])
     btns = btns.replace('data-umami-event="shop-click"', 'data-umami-event="shop-click" data-umami-event-via="design-page"')
     sty = ''
     others = [x for x in d.get('styles', []) if x['slug'] != d['slug']]
     if others:
         sty = ('<section class="sty"><h2>Other styles of this place</h2><ul>' +
-               ''.join(f'<li><a href="{x["slug"]}">{re.sub(r'alt="[^"]*"', 'alt=""', x["thumb"].replace('src="img/', 'src="../img/'))}{e(x["label"])}</a></li>' for x in others) +
+               ''.join(f'<li><a href="{x["slug"]}">{re.sub(r'alt="[^"]*"', 'alt=""', x["thumb"].replace('src="img/', 'src="../img/'))}{e(travel_parts(x["alt"], x["slug"])[1])}</a></li>' for x in others) +
                '</ul></section>')
+    mk = mockups.make(d['slug'], 'travel' if travel else 'shirt')
+    mock = (f'<figure class="mock"><img src="../img/m/{d["slug"]}.webp?v={mk}" alt="Mock-up: {e(d["title"])} {"framed on a wall" if travel else "on a dark T-shirt"}" loading="lazy" width="480" height="560">'
+            f'<figcaption>{"Shown framed as an example; pick poster, print or other products on Redbubble." if travel else "Shown on a dark T-shirt as an example; colours and products vary on the store."}</figcaption></figure>') if mk else ''
+    st = story(d)
+    st = f'<p class="story">{e(st)}</p>' if st else ''
     gift = f'<p class="gift">Gift idea for: <a href="../{guide}">{e(GUIDES[guide][0])} →</a></p>' if guide else ''
-    g = ''.join(f'<a href="{m["slug"]}"><img src="../img/d/{m["slug"]}-300.webp?v={m["v"]}" alt="" loading="lazy" width="300" height="380">{e(m["title"])}</a>' for m in more)
+    g = ''.join(f'<a href="{m["slug"]}"><img src="../img/d/{m["slug"]}-300.webp?v={m["v"]}" alt="" loading="lazy" width="300" height="380"><span>{e(m["title"])}</span></a>' for m in more)
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE}/"},
@@ -144,6 +191,7 @@ def page(d, sec_name, sec_url, more, guide=None):
             {"@type": "ListItem", "position": 3, "name": d['title'], "item": url}]},
         {"@type": "CreativeWork", "name": name, "url": url, "image": f"{SITE}/img/d/{d['slug']}.webp",
          "description": desc, "creator": {"@id": f"{SITE}/#org"}, "isPartOf": {"@type": "CollectionPage", "url": f"{SITE}/{sec_url}"}}]}
+    TITLES[d['slug']] = d['alt']
     return f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(name)}</title>
@@ -151,7 +199,7 @@ def page(d, sec_name, sec_url, more, guide=None):
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="KleepLabs"><meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(name)}"><meta property="og:description" content="{e(desc)}">
-<meta property="og:image" content="{SITE}/img/d/{d['slug']}.webp"><meta property="og:image:alt" content="{e(d['alt'])}">
+<meta property="og:image" content="{SITE}/img/d/{d['slug']}.webp"><meta property="og:image:width" content="600"><meta property="og:image:height" content="760"><meta property="og:image:alt" content="{e(d['alt'])}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
@@ -160,16 +208,19 @@ def page(d, sec_name, sec_url, more, guide=None):
 <body><a class="skip" href="#main">Skip to the design</a><header class="top" id="top" tabindex="-1"><a class="logo" href="../"><img src="../img/avatar.png?v=daruma" alt="" width="30" height="30">KleepLabs</a>
 <nav aria-label="Sections"><a href="../family-gifts">Family gifts</a><a href="../quotes">Quotes</a><a href="../travel-posters">Posters</a><a href="../christmas">Christmas</a></nav></header>
 <main id="main"><nav class="bc" aria-label="Breadcrumb"><a href="../">Home</a> › <a href="../{bc_url}">{e(bc_name)}</a> › <span aria-current="page">{e(d['title'])}</span></nav>
-<div class="d"><img class="main" src="../img/d/{d['slug']}.webp?v={d['v']}" alt="{e(d['alt'])}" width="600" height="760">
-<div><h1>{e(d['title'])}</h1>{f'<p class="sub">{e(d["sub"])}</p>' if d['sub'] else ''}{f'<p class="pt">{e(d["pt"])}</p>' if d['pt'] else ''}{'' if 'card city' in d['card'] else '<p class="pt">T-shirt · sticker · mug</p>'}
-<div class="btns">{btns}</div>{gift}
-<p class="note">Printed, sold and shipped by Redbubble and TeePublic. Pick the product, size and colour on their page; payment, shipping and returns are handled there.</p>
-{sty}</div></div>
+<article class="card d" id="{d['id']}"><img class="main" src="../img/d/{d['slug']}.webp?v={d['v']}" alt="{e(d['alt'])}" width="600" height="760" fetchpriority="high">
+<div class="meta"><h1 class="q">{e(d['title'])}</h1>{f'<p class="sub">{e(d["sub"])}</p>' if d['sub'] else ''}{f'<p class="pt">{e(d["pt"])}</p>' if d['pt'] else ''}{'' if 'card city' in d['card'] else '<p class="pt">T-shirt · sticker · mug</p>'}
+<div class="btns">{btns}</div>{gift}{st}
+<p class="note">Printed, sold and shipped by {stores}. Pick the product, size and colour on their page; payment, shipping and returns are handled there.</p>
+{mock}{sty}</div></article>
 <section class="more"><h2>More like this</h2><div class="g">{g}</div></section></main>
-<footer>KleepLabs · original illustrated designs · <a href="../{sec_url}">Back to {e(sec_name)}</a> · <a href="../about">About</a> · <a href="../privacy">Privacy</a> · <a href="../legal">Legal notice</a> · <a href="../tokushoho">特定商取引法</a></footer>
+<footer>KleepLabs · original illustrated designs · <a href="../{bc_url}">Back to {e(bc_name)}</a> · <a href="../about">About</a> · <a href="../privacy">Privacy</a> · <a href="../legal">Legal notice</a> · <a href="../tokushoho">特定商取引法</a></footer>
 <script src="../fav.js?v=2" defer></script>
 </body></html>
 '''
+
+
+TITLES = {}
 
 
 def main():
@@ -229,7 +280,9 @@ def main():
         if s != o: wr(f, s)
     sm = rd('sitemap.xml')
     sm = re.sub(r'<url><loc>https://kleeplabs\.com/d/[^<]*</loc>.*?</url>', '', sm, flags=re.S)
-    urls = ''.join(f'<url><loc>{SITE}/d/{s}</loc><lastmod>{TODAY}</lastmod></url>' for s in sorted(seen_slug))
+    urls = ''.join(f'<url><loc>{SITE}/d/{s}</loc><lastmod>{TODAY}</lastmod><image:image><image:loc>{SITE}/img/d/{s}.webp</image:loc>'
+                   f'<image:title>{e(TITLES.get(s, s))}</image:title></image:image></url>' for s in sorted(seen_slug))
+    mockups.save_index()
     wr('sitemap.xml', sm.replace('</urlset>', urls + '</urlset>'))
 
 

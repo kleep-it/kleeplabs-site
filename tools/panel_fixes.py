@@ -44,7 +44,7 @@ CSS = ('<style id="pf">'
        'section+section::before{width:auto!important;max-width:220px;height:18px!important;background:url(img/avatar.png?v=daruma) center/18px no-repeat,linear-gradient(#d8cfc4,#d8cfc4) center/100% 1px no-repeat!important;opacity:1!important}'
        '.gnote,.fnote{font-size:.85rem!important;color:var(--muted)!important;font-style:normal}'
        '.srch button:focus-visible{outline:3px solid #fff;outline-offset:-5px;box-shadow:0 0 0 3px #1f6feb}'
-       '.grp~.grid{grid-template-columns:repeat(auto-fill,minmax(200px,260px))!important;justify-content:start}.rlk{font-size:.88rem;margin:-4px 0 12px;color:#5c4f42}.rlk a{color:var(--ink)}'
+       '@media(min-width:701px){.grp~.grid{grid-template-columns:repeat(auto-fill,minmax(200px,260px))!important;justify-content:start}}.rlk{font-size:.88rem;margin:-4px 0 12px;color:#5c4f42}.rlk a{color:var(--ink)}'
        '.sgrid h3.q{font:600 1.02rem/1.35 "Playfair Display",serif;margin:0}'
        '.btn .cs{display:none}@media(max-width:480px){.btn .cl{display:none}.btn .cs{display:inline}.btn{font-size:.88rem!important;min-height:42px}}'
        'nav.jump{position:static!important;top:auto!important;flex-wrap:nowrap!important;justify-content:flex-start!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0 0 2px!important;z-index:auto!important}'
@@ -82,6 +82,7 @@ def store_order(a):
 
 
 def fix_card(a):
+    a = drop_styles(a)
     a = store_order(a)
     kind = card_kind(a)
     word, line = PRODUCT[kind]
@@ -122,18 +123,63 @@ def collapse(s):
     return s
 
 
-GIFT = [('pets', 'Gift for cat & dog lovers'), ('family', 'Gift for the family'), ('office', 'Gift for the office'),
-        ('food', 'Gift for food & drink lovers'), ('money', 'Gift for the budget-minded'), ('laws', 'Gift for science & logic fans'),
-        ('science', 'Gift for science fans'), ('founders', 'Gift for history buffs'), ('history', 'Gift for history & book lovers'),
-        ('writers', 'Gift for book lovers'), ('proverbs', 'Gift for Japan lovers'), ('funny', 'Funny gift for anyone')]
+GIFT = [('founders', 'Gift for history buffs'), ('history', 'Gift for history buffs'), ('writers', 'Gift for book lovers'),
+        ('laws', 'Gift for science fans'), ('science', 'Gift for science fans'), ('office', 'Gift for the office'),
+        ('money', 'Gift for accountants & tax-season survivors'), ('food', 'Gift for food & drink lovers'), ('family', 'Gift for the family'),
+        ('pets', 'Gift for cat & dog lovers'), ('proverbs', 'Gift for Japan lovers'), ('funny', 'Funny gift for anyone')]
 
 
 def gift_angle(a):
-    if 'class="ga"' in a or 'class="card city' in a or '<p class="a">' not in a: return a
+    a = re.sub(r'<p class="ga">[^<]*</p>', '', a)
+    if 'class="card city' in a or '<p class="a">' not in a: return a
     toks = (re.search(r'data-r="([^"]*)"', a) or [None, ''])[1].split()
     lab = next((l for t, l in GIFT if t in toks), None)
     if not lab: return a
     return a.replace('<p class="a">', f'<p class="ga">{html.escape(lab)}</p><p class="a">', 1)
+
+
+# styles taken down (rights): removed from the travel cards, old anchors kept on the card
+REMOVED = {'w186052782': 'Seattle Space Needle poster, taken down 24 Dec 2026 (rights avoid list)'}
+
+
+def drop_styles(c):
+    for rid in REMOVED:
+        if f'data-id="{rid}"' not in c and f'id="{rid}"' not in c: continue
+        sws = re.findall(r'<button type="button" class="sw[^"]*"[^>]*>.*?</button>', c, re.S)
+        vbs = re.findall(r'<div class="vb"[^>]*>.*?</div>', c, re.S)
+        k = next((i for i, b in enumerate(sws) if f'data-id="{rid}"' in b), None)
+        if k is None:
+            pos = {dict(re.findall(r'(data-[\w-]+)="([^"]*)"', b)).get('data-id'): j for j, b in enumerate(sws)}
+            c = re.sub(r'<span class="anc" id="(w\d+)" data-i="\d+"></span>', lambda m: f'<span class="anc" id="{m.group(1)}" data-i="{pos[m.group(1)]}"></span>' if m.group(1) in pos else m.group(0), c)
+            continue
+        if len(sws) < 2: continue
+        keep = [b for i, b in enumerate(sws) if i != k]
+        kv = [v for i, v in enumerate(vbs) if i != k]
+        for i, b in enumerate(keep):
+            b = re.sub(r'data-i="\d+"', f'data-i="{i}"', b, count=1)
+            b = b.replace(' class="sw on"', ' class="sw"').replace('aria-pressed="true"', 'aria-pressed="false"')
+            if i == 0: b = b.replace(' class="sw"', ' class="sw on"', 1).replace('aria-pressed="false"', 'aria-pressed="true"', 1)
+            keep[i] = b
+        kv = [re.sub(r'<div class="vb"[^>]*>', '<div class="vb">' if i == 0 else '<div class="vb" hidden>', v, count=1) for i, v in enumerate(kv)]
+        first = dict(re.findall(r'(data-[\w-]+)="([^"]*)"', keep[0]))
+        new = c
+        for b in sws: new = new.replace(b, '\0SW\0', 1)
+        new = new.replace('\0SW\0', ''.join(keep), 1).replace('\0SW\0', '')
+        for v in vbs: new = new.replace(v, '\0VB\0', 1)
+        new = new.replace('\0VB\0', ''.join(kv), 1).replace('\0VB\0', '')
+        # main image, id and anchors follow the first remaining style
+        new = re.sub(r'(<img class="main" src=")[^"]*(" srcset=")[^"]*("[^>]*alt=")[^"]*"',
+                     lambda m: m.group(1) + first.get('data-img', '') + m.group(2) + first.get('data-srcset', '') + m.group(3) + first.get('data-alt', '') + '"', new, count=1)
+        new = re.sub(r'<p class="vn">[^<]*</p>', f'<p class="vn">{first.get("data-l", "")}</p>', new, count=1)
+        new = re.sub(r'(<article class="card city"[^>]*\bid=")' + rid + '"', lambda m: m.group(1) + first.get('data-id', rid) + '"', new, count=1)
+        new = re.sub(r'<span class="anc" id="' + rid + r'" data-i="\d+"></span>', '', new)
+        pos = {dict(re.findall(r'(data-[\w-]+)="([^"]*)"', b)).get('data-id'): j for j, b in enumerate(keep)}
+        new = re.sub(r'<span class="anc" id="(w\d+)" data-i="\d+"></span>', lambda m: f'<span class="anc" id="{m.group(1)}" data-i="{pos[m.group(1)]}"></span>' if m.group(1) in pos else m.group(0), new)
+        new = re.sub(r'(<article class="card city"[^>]*>)', lambda m: m.group(1) + f'<span class="anc" id="{rid}" data-i="0"></span>', new, count=1)
+        new = re.sub(r'(<a class="art" href=")[^"]*', lambda m: m.group(1) + re.search(r'<a class="btn" href="([^"]+)"', kv[0]).group(1), new, count=1)
+        new = re.sub(r'(<p class="pt">[^<]*?·) \d+ styles?', lambda m: f'{m.group(1)} {len(keep)} styles', new, count=1)
+        c = new
+    return c
 
 
 CARD = re.compile(r'<article class="card[^"]*"[^>]*>.*?</article>', re.S)
@@ -227,6 +273,8 @@ def page(f):
             s = re.sub(r'<p class="gguide">.*?</p>', row, s, count=1, flags=re.S)
     s = s.replace('<h4 class="q"><a class="rt"', '<h3 class="q"><a class="rt"').replace("</a></h4><p class=\"pt\">", "</a></h3><p class=\"pt\">")
     s = re.sub(r'(?:h3\.q\.sr,)+h4\.q\{', 'h4.q{', s)
+    if f.endswith('-gifts.html'):
+        s = s.replace('TeePublic and Redbubble', 'Redbubble and TeePublic').replace('TeePublic or Redbubble', 'Redbubble or TeePublic')
     # M: FAQPage on the guides
     if f.endswith('-gifts.html') and f != 'family-gifts.html' and '<section class="faq"' in s:
         fq = re.search(r'<section class="faq".*?</section>', s, re.S).group(0)
@@ -285,4 +333,22 @@ def page(f):
 
 
 changed = [f for f in sorted(glob.glob('*.html')) if page(f)]
+
+# search index: entries of taken-down styles point to the card's remaining first style
+S = json.load(open('search.json'))
+alls = open('travel-posters.html', encoding='utf-8').read() + (open('parts/travel-posters.html', encoding='utf-8').read() if os.path.exists('parts/travel-posters.html') else '')
+for r in S:
+    if r.get('id') in REMOVED:
+        m = re.search(r'<article class="card city"[^>]*>(?:<span class="anc"[^>]*></span>)*<span class="anc" id="' + r['id'] + r'"', alls)
+        if not m: m = re.search(r'<article class="card city" id="(w\d+)"[^>]*><span class="anc" id="' + r['id'] + '"', alls)
+        cm = re.search(r'<article class="card city" id="(w\d+)"[^>]*>(?:(?!</article>).)*?<span class="anc" id="' + r['id'] + '"', alls, re.S)
+        if not cm: continue
+        card = alls[cm.start():alls.find('</article>', cm.start())]
+        sw = re.search(r'<button type="button" class="sw on"([^>]*)>', card)
+        a = dict(re.findall(r'(data-[\w-]+)="([^"]*)"', sw.group(1))) if sw else {}
+        r['i'] = a.get('data-img', r['i']).replace('.webp', '-300.webp')
+        r['h'] = re.search(r'<a class="btn" href="([^"]+)"', card).group(1)
+        r['b'] = r['b'].replace('Space Needle, Grey & Ochre ', '')
+        r['d'] = re.sub(r'\d+ styles', f"{len(re.findall(r'class=.sw(?: on)?. ', card))} styles", r['d'])
+json.dump(S, open('search.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('changed:', ', '.join(changed))

@@ -68,14 +68,21 @@ def _wall_template():
 def make(slug, kind):
     src = os.path.join(ROOT, 'img', 'd', slug + '.webp')
     if not os.path.exists(src): return None
-    h = hashlib.md5(open(src, 'rb').read()).hexdigest()[:10] + kind
+    h = hashlib.md5(open(src, 'rb').read()).hexdigest()[:10] + kind + '2'
     out = os.path.join(OUT, slug + '.webp')
     if _index().get(slug) == h and os.path.exists(out): return h[:10]
     art = Image.open(src).convert('RGB')
     if kind == 'shirt':
         im = _shirt_template().copy()
         a = art.resize((196, 248), Image.LANCZOS)
-        im.paste(a, (142, 104))
+        # print only the ink: pixels close to the card's dark background become the shirt
+        px = a.load(); m = Image.new('L', a.size, 0); mp = m.load()
+        for y in range(a.size[1]):
+            for x in range(a.size[0]):
+                r, g, b = px[x, y]
+                dd = abs(r - 27) + abs(g - 26) + abs(b - 29)
+                mp[x, y] = 0 if dd < 18 else (255 if dd > 40 else int((dd - 18) * 255 / 22))
+        im.paste(a, (142, 104), m)
     else:
         im = _wall_template().copy()
         a = art.resize((228, 289), Image.LANCZOS)

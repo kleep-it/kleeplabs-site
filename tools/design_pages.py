@@ -85,10 +85,10 @@ CSS = (FONTS + ':root{--bg:#f4efe6;--ink:#2a221b;--muted:#6b5d4f;--accent:#b5563
        '.g img{width:100%;height:auto;border-radius:8px;background:#1b1b1b;display:block;margin-bottom:4px}'
        'footer{max-width:1000px;margin:30px auto;padding:16px;font-size:.85rem;color:var(--muted);border-top:1px solid #e3d8c6}'
        '.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:6px 10px;z-index:9}.top{position:relative;padding-right:64px}'
-       '@media(max-width:760px){.d{grid-template-columns:1fr;gap:16px}.g{grid-template-columns:repeat(3,minmax(0,1fr))}.top{flex-wrap:wrap}'
+       '@media(max-width:760px){.d .pics{display:contents}.d .meta{order:2}.d .mock{order:3;max-width:360px}.d{grid-template-columns:1fr;gap:16px}.g{grid-template-columns:repeat(3,minmax(0,1fr))}.top{flex-wrap:wrap}'
        '.top{padding-right:16px}.top nav{width:100%;display:flex;flex-wrap:wrap;gap:6px}.top nav a{margin:0;border:1px solid #d8ccba;border-radius:999px;padding:0 9px;min-height:42px;display:inline-flex;align-items:center;background:#fff;font-size:.8rem}.top nav{gap:5px}}'
-       '.story{font-size:1rem;line-height:1.55;color:#3a312b;margin:16px 0 0;max-width:460px}.mock{margin:18px 0 0;max-width:300px}.mock img{width:100%;height:auto;border-radius:10px;display:block}.mock figcaption{font-size:.78rem;color:var(--muted);margin-top:4px}'
-       '.g a span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 .9rem/1.3 "Playfair Display",serif}'
+       '.story{font-size:1rem;line-height:1.55;color:#3a312b;margin:16px 0 0;max-width:460px}.mock{margin:14px 0 0;max-width:100%}.mock img{width:100%;height:auto;border-radius:10px;display:block}.mock figcaption{font-size:.78rem;color:var(--muted);margin-top:4px}'
+       '.g a span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:.88rem;line-height:1.3}'
        '.btn .cs{display:none}.gift{font-size:.95rem;margin:12px 0 0}.gift a{color:var(--accent);font-weight:600}'
        ':focus-visible{outline:3px solid #1f6feb;outline-offset:2px}')
 GUIDES = {'retirement-gifts': ('Retirees', 'Retirement Gift', 'Retirement gifts'), 'in-law-gifts': ('In-laws', 'In-Law Gift', 'In-law gifts'),
@@ -208,11 +208,11 @@ def page(d, sec_name, sec_url, more, guide=None):
 <body><a class="skip" href="#main">Skip to the design</a><header class="top" id="top" tabindex="-1"><a class="logo" href="../"><img src="../img/avatar.png?v=daruma" alt="" width="30" height="30">KleepLabs</a>
 <nav aria-label="Sections"><a href="../family-gifts">Family gifts</a><a href="../quotes">Quotes</a><a href="../travel-posters">Posters</a><a href="../christmas">Christmas</a></nav></header>
 <main id="main"><nav class="bc" aria-label="Breadcrumb"><a href="../">Home</a> › <a href="../{bc_url}">{e(bc_name)}</a> › <span aria-current="page">{e(d['title'])}</span></nav>
-<article class="card d" id="{d['id']}"><img class="main" src="../img/d/{d['slug']}.webp?v={d['v']}" alt="{e(d['alt'])}" width="600" height="760" fetchpriority="high">
+<article class="card d" id="{d['id']}"><div class="pics"><img class="main" src="../img/d/{d['slug']}.webp?v={d['v']}" alt="{e(d['alt'])}" width="600" height="760" fetchpriority="high">{mock}</div>
 <div class="meta"><h1 class="q">{e(d['title'])}</h1>{f'<p class="sub">{e(d["sub"])}</p>' if d['sub'] else ''}{f'<p class="pt">{e(d["pt"])}</p>' if d['pt'] else ''}{'' if 'card city' in d['card'] else '<p class="pt">T-shirt · sticker · mug</p>'}
 <div class="btns">{btns}</div>{gift}{st}
 <p class="note">Printed, sold and shipped by {stores}. Pick the product, size and colour on their page; payment, shipping and returns are handled there.</p>
-{mock}{sty}</div></article>
+{sty}</div></article>
 <section class="more"><h2>More like this</h2><div class="g">{g}</div></section></main>
 <footer>KleepLabs · original illustrated designs · <a href="../{bc_url}">Back to {e(bc_name)}</a> · <a href="../about">About</a> · <a href="../privacy">Privacy</a> · <a href="../legal">Legal notice</a> · <a href="../tokushoho">特定商取引法</a></footer>
 <script src="../fav.js?v=2" defer></script>
@@ -278,6 +278,8 @@ def main():
         if '.dl{' not in s and '</head>' in s:
             s = s.replace('</head>', '<style id="dp">.dl{color:inherit;text-decoration:none}.dl:hover,.dl:focus-visible{text-decoration:underline}</style></head>', 1)
         if s != o: wr(f, s)
+    for f in glob.glob('d/*.html'):   # pages of designs no longer on the site
+        if os.path.basename(f)[:-5] not in seen_slug: os.remove(f); print('removed', f)
     sm = rd('sitemap.xml')
     sm = re.sub(r'<url><loc>https://kleeplabs\.com/d/[^<]*</loc>.*?</url>', '', sm, flags=re.S)
     urls = ''.join(f'<url><loc>{SITE}/d/{s}</loc><lastmod>{TODAY}</lastmod><image:image><image:loc>{SITE}/img/d/{s}.webp</image:loc>'

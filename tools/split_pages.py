@@ -24,7 +24,7 @@ def loader(part, total):
     return (MARK + '<script id="lazyrest">(function(){var U="' + part + '",T=' + str(total) + ',K=' + str(KEEP) +
             ',done=false,busy=null,sec=document.getElementById("travel-posters");if(!sec)return;'
             'function load(){if(done)return Promise.resolve();if(busy)return busy;var mb=sec.querySelector(".more24");if(mb){mb.textContent="Loading…";mb.setAttribute("aria-busy","true")}busy=fetch(U).then(function(r){return r.text()}).then(function(h){if(mb)mb.removeAttribute("aria-busy");'
-            'sec.querySelector(".grid").insertAdjacentHTML("beforeend",h);done=true}).catch(function(){busy=null});return busy}'
+            'sec.querySelector(".grid").insertAdjacentHTML("beforeend",h);done=true}).catch(function(){busy=null;if(mb){mb.removeAttribute("aria-busy");mb.textContent="Could not load more \u2013 tap to try again"}});return busy}'
             'function fix(){if(done||sec.__f)return;var ct=sec.querySelector(".count .cnt")||sec.querySelector(".count");'
             'if(ct)ct.textContent="Showing "+K+" of "+T+" travel posters";var mb=sec.querySelector(".more24");if(!mb){mb=document.createElement("button");'
             'mb.type="button";mb.className="more24";sec.querySelector(".grid").insertAdjacentElement("afterend",mb)}'

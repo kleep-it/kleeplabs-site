@@ -99,10 +99,13 @@ def move_ld(s, cap=50):
     if '"name": "KleepLabs travel posters –' in m.group(1): return s
     d = json.loads(m.group(1))
     slug = {cid(c): re.search(r'src="img/d/([^".?]+)\.webp', c).group(1) for c in CARD.findall(s)}
+    valid = set(re.findall(r'img/d/([^".?]+)\.webp', ''.join(CARD.findall(s))))
     items = []
     for it in d['itemListElement']:
         u = it.get('url', '')
         k = u.split('#')[-1] if '#' in u else None
+        if k in REMOVED_IDS: continue
+        if '/d/' in u and u.rsplit('/', 1)[1] not in valid: continue
         if k in slug: it = dict(it, url=f'{SITE}/d/{slug[k]}')
         items.append(it)
     d['itemListElement'] = [dict(x, position=i + 1) for i, x in enumerate(items[:cap])]; d['numberOfItems'] = len(d['itemListElement'])
@@ -117,6 +120,8 @@ def region_links(cur):
     return '<p class="rlinks"><span>Region pages:</span> ' + ' · '.join(a) + '</p>'
 
 
+REMOVED_IDS = {'w186052782'}   # taken down 24 Dec 2026 (Space Needle)
+
 RLINK = {'usa': 'travel-posters-usa', 'canada': 'travel-posters-canada', 'europe': 'travel-posters-europe', 'japan': 'travel-posters-asia',
          'asia': 'travel-posters-asia', 'australia': 'travel-posters-more', 'latam': 'travel-posters-more', 'africa': 'travel-posters-more'}
 
@@ -124,15 +129,20 @@ RLINK = {'usa': 'travel-posters-usa', 'canada': 'travel-posters-canada', 'europe
 def hub_chips(s):
     """Main hub: region chips are links to the region pages (one region control instead of three)."""
     s = re.sub(r'<p class="rlinks">.*?</p>', '', s, flags=re.S)
+    MERGE = {'usa': ('usa', 'USA'), 'canada': ('canada', 'Canada'), 'europe': ('europe', 'Europe'), 'asia': ('asia japan', 'Asia'),
+             'australia': ('australia latam africa', 'Australia &amp; more')}
     def ch(m):
         f, lab = m.group(1), m.group(2)
-        if f in RLINK: return f'<a class="chipl" data-r="{f}" href="{RLINK[f]}">{lab}</a>'
+        if f in MERGE: return f'<a class="chipl" data-r="{MERGE[f][0]}" href="{RLINK[f]}">{MERGE[f][1]} (0)</a>'
+        if f in RLINK: return ''
         return m.group(0)
     s = re.sub(r'<button type="button" data-f="([\w-]+)" aria-pressed="[^"]*">([^<]*)</button>', ch, s)
     toks = {}
     for c in CARD.findall(s):
         for t in dr(c).split(): toks[t] = toks.get(t, 0) + 1
-    return re.sub(r'(<a class="chipl" data-r="([\w-]+)" href="[^"]+">[^<(]*?) \(\d+\)</a>', lambda m: f'{m.group(1)} ({toks.get(m.group(2), 0)})</a>', s)
+    cards = CARD.findall(s)
+    def cnt(rs): return sum(1 for c in cards if set(dr(c).split()) & set(rs.split()))
+    return re.sub(r'(<a class="chipl" data-r="([\w -]+)" href="[^"]+">[^<(]*?) \(\d+\)</a>', lambda m: f'{m.group(1)} ({cnt(m.group(2))})</a>', s)
 
 
 def top_country_chips(s, toks, n=6):
@@ -150,7 +160,7 @@ def top_country_chips(s, toks, n=6):
 
 
 RCSS = ('<style id="tb">.rlinks{font-size:.88rem;color:#5c4f42;margin:4px 0 10px}.rlinks a{color:var(--ink);font-weight:600}'
-        '.rlinks a[aria-current]{text-decoration:none;color:#b5563a}a.chipl{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1px solid #d8ccba;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-size:.9rem;white-space:nowrap}a.chipl:hover{border-color:var(--ink)}</style>')
+        '.rlinks a[aria-current]{text-decoration:none;color:#b5563a}.chips a.chipl{flex:none;display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1px solid #d8ccba;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-size:.9rem;white-space:nowrap}.chips a.chipl::after{content:"\\203A";margin-left:6px;color:#b5563a}a.chipl:hover{border-color:var(--ink)}</style>')
 
 
 def region_page(base, slug, name, toks, title, desc):
@@ -195,7 +205,7 @@ def main():
     posters, merged, added = fold(posters, paintings)
     posters = recount(posters)
     posters = move_ld(posters)
-    if 'id="tb"' not in posters: posters = posters.replace('</head>', RCSS + '</head>', 1)
+    posters = re.sub(r'<style id="tb">.*?</style>', '', posters, flags=re.S).replace('</head>', RCSS + '</head>', 1)
     if 'class="rlinks"' not in posters:
         posters = posters.replace('<h2 class="vh">All travel posters</h2>', region_links(None) + '<h2 class="vh">All travel posters</h2>', 1)
     wr('travel-posters.html', posters)

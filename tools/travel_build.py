@@ -48,6 +48,14 @@ def fold(posters, paintings):
         q2 = q
         n = len(re.findall(r'<button type="button" class="sw', q))
         sws = re.findall(r'<button type="button" class="sw[^"]*".*?</button>', p, re.S)
+        if not sws:
+            im = re.search(r'<img class="main" src="([^"]+)" srcset="([^"]+)"[^>]*alt="([^"]*)"', p)
+            vn = re.search(r'<p class="vn">(.*?)</p>', p, re.S)
+            if im:
+                thumb = im.group(1).replace('.webp', '-300.webp')
+                lab = vn.group(1) if vn else 'Painting'
+                sws = [f'<button type="button" class="sw" data-i="0" data-img="{im.group(1)}" data-srcset="{im.group(2)}" data-alt="{im.group(3)}" '
+                       f'data-l="{lab}" data-id="{pid}" aria-label="Show style: {lab}" aria-pressed="false"><img src="{thumb}" alt="{im.group(3)}" loading="lazy" width="48" height="61"></button>']
         vbs = re.findall(r'<div class="vb"[^>]*>.*?</div>', p, re.S)
         ancs = [f'<span class="anc" id="{pid}" data-i="{n}"></span>'] + [
             f'<span class="anc" id="{a}" data-i="{n + int(i)}"></span>' for a, i in re.findall(r'<span class="anc" id="(w\d+)" data-i="(\d+)"></span>', p)]
@@ -64,7 +72,7 @@ def fold(posters, paintings):
         i = q2.rfind('</div></div></article>')
         q2 = q2[:i] + ''.join(new_vb) + q2[i:]
         tot = n + len(sws)
-        q2 = re.sub(r'(<p class="pt">[^<]*?·) \d+ styles?</p>', lambda m: f'{m.group(1)} {tot} styles · {len(sws)} painted</p>', q2, count=1)
+        q2 = re.sub(r'(<p class="pt">[^<]*?·) \d+ styles?</p>', lambda m: f'{m.group(1)} {tot} styles' + (f' · {len(sws)} painted' if sws else '') + '</p>', q2, count=1)
         posters = posters.replace(q, q2, 1); byk[key] = q2; merged += 1
     if added:
         i = posters.find('</article></div><p class="more store">')
@@ -122,16 +130,16 @@ def region_page(base, slug, name, toks, title, desc):
     def chip(mm):
         f = mm.group(2)
         return mm.group(0) if (f == '' or f in toks) else ''
-    s = re.sub(r'<button type="button" data-f="([\w-]*)"[^>]*>.*?</button>'.replace('([\\w-]*)', '(?P<x>[\\w-]*)'),
-               lambda mm: mm.group(0) if (mm.group('x') == '' or mm.group('x') in toks) else '', s)
+    s = re.sub(r'<button type="button" data-f="(?P<x>[\w-]*)"[^>]*>.*?</button>',
+               lambda mm: mm.group(0) if (mm.group('x') == '' or (mm.group('x') in toks and len(toks) > 1)) else '', s)
     s = re.sub(r'<option value="[\w-]+" data-p="([\w-]+)"[^>]*>[^<]*</option>', lambda mm: mm.group(0) if mm.group(1) in toks else '', s)
     s = re.sub(r'<optgroup label="[^"]*"></optgroup>', '', s)
     s = recount(s)
     s = re.sub(r'<p class="rlinks">.*?</p>', region_links(slug), s, count=1, flags=re.S)
     # the ItemList lists only this region's first 50 designs
-    ids = [cid(c) for c in keep][:50]
+    ids = [re.search(r'src="img/d/([^".?]+)\.webp', c).group(1) for c in keep][:50]
     s = re.sub(r'<script type="application/ld\+json">\{"@context": "https://schema.org", "@type": "ItemList".*?</script>', '', s, flags=re.S)
-    items = [{"@type": "ListItem", "position": i + 1, "url": f"{url}#{x}"} for i, x in enumerate(ids)]
+    items = [{"@type": "ListItem", "position": i + 1, "url": f"{SITE}/d/{x}"} for i, x in enumerate(ids)]
     ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"KleepLabs travel posters – {name}", "numberOfItems": len(items), "itemListElement": items}
     s = s.replace('</body>', '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + '</script></body>', 1)
     return s, len(keep)

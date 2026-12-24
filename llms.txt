@@ -1,13 +1,24 @@
 # KleepLabs
 
-> Illustrated gift T-shirts, stickers, mugs and wall art: funny family and hobby gifts, illustrated quotes and painted travel posters. Every design is printed, sold and shipped by Redbubble and TeePublic; kleeplabs.com is the catalogue.
+> Illustrated gift T-shirts, stickers, mugs and wall art: funny family and hobby gifts, illustrated quotes and vintage-style travel posters (some in painted styles). Every design is printed, sold and shipped by Redbubble (main store) and TeePublic; kleeplabs.com is the catalogue. No checkout on the site.
 
 ## Collections
-- [Family & hobby gifts](https://kleeplabs.com/family-gifts): in-laws, parents, retirement, Japanese learners, ballet, sports, Europe humour, beer lovers
-- [Quotes](https://kleeplabs.com/quotes): illustrated quotes from writers, scientists and proverbs
-- [Travel posters](https://kleeplabs.com/travel-posters): retro posters of 200+ places in Europe, the USA, Canada, Japan and more
-- [Travel paintings](https://kleeplabs.com/travel-paintings): painted views without text, on Redbubble
+- [Family & hobby gifts](https://kleeplabs.com/family-gifts): in-laws, parents, grandparents, retirement, Japanese learners, ballet, sports, beer lovers, Europe humour
+- [Quotes](https://kleeplabs.com/quotes): writers, scientists, founders and proverbs, each drawn as a vintage storybook scene
+- [Travel posters](https://kleeplabs.com/travel-posters): 218 places, with region pages for the [USA](https://kleeplabs.com/travel-posters-usa), [Canada](https://kleeplabs.com/travel-posters-canada), [Europe](https://kleeplabs.com/travel-posters-europe), [Asia](https://kleeplabs.com/travel-posters-asia) and [Australia, Latin America and Africa](https://kleeplabs.com/travel-posters-more)
 - [Christmas gifts](https://kleeplabs.com/christmas)
+
+## Gift guides
+- [Retirement gifts](https://kleeplabs.com/retirement-gifts)
+- [In-law gifts](https://kleeplabs.com/in-law-gifts)
+- [Japanese learner gifts](https://kleeplabs.com/japanese-learner-gifts)
+- [Ballet and dance gifts](https://kleeplabs.com/ballet-gifts)
+- [Sports gifts](https://kleeplabs.com/sports-gifts)
+- [Beer gifts](https://kleeplabs.com/beer-gifts) (adults of legal drinking age)
+- [Funny European gifts](https://kleeplabs.com/funny-european-gifts)
+
+## Design pages
+Each design has its own page at https://kleeplabs.com/d/<name> (858 pages, all listed in the [sitemap](https://kleeplabs.com/sitemap.xml)), with the image, the store links and similar designs.
 
 ## Where to buy
 - [KleepLabs on Redbubble](https://www.redbubble.com/people/KleepLabs/shop)

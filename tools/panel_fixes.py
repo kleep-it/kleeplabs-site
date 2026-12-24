@@ -33,14 +33,16 @@ CSS = ('<style id="pf">'
        '.recip a{border:1px solid #d8ccba;border-radius:999px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;'
        'font-size:.85rem;color:var(--ink);text-decoration:none;background:#fff;white-space:nowrap}'
        '.recip a:hover{border-color:var(--ink)}'
-       '@media(max-width:700px){.recip{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:0 2px 4px;scrollbar-width:none}'
-       '.recip::-webkit-scrollbar{display:none}.recip .rl{flex:none}.recip a{flex:none;min-height:34px;font-size:.8rem}}'
+       '@media(max-width:700px){.recip{gap:6px 5px}.recip .rl{width:100%;text-align:center}.recip a{min-height:40px;font-size:.8rem;padding:0 10px}}'
        '.pt2{font-size:.78rem;color:#6b5d4f;margin:0}.ver{font-size:.8rem;margin:0;color:#5c4f42}.ver a{color:var(--ink)}.intro a{color:inherit;text-decoration-color:#b5563a;text-underline-offset:2px}'
        '@media(max-width:700px){.pg-hub .trust.full{display:none!important}.pg-hub .trust.short{display:block!important}}'
        'nav{flex-wrap:wrap;justify-content:center!important}'
-       '@media(max-width:700px){nav{gap:5px!important;padding:6px 6px!important}nav a{padding:0 9px!important;font-size:.82rem!important;min-height:38px}}'
-       '.intro{color:#5c4f42}::placeholder{color:#76675a!important}'
+       '@media(max-width:700px){nav{gap:5px!important;padding:6px 6px!important}nav a{padding:0 9px!important;font-size:.82rem!important;min-height:42px}}'
+       '.dl{color:inherit!important;text-decoration:underline!important;text-decoration-color:#d8ccba!important;text-underline-offset:3px}.intro{color:#5c4f42}::placeholder{color:#76675a!important}'
        '.srch:focus-within{outline:3px solid #1f6feb;outline-offset:2px}'
+       '.btn .cs{display:none}@media(max-width:480px){.btn .cl{display:none}.btn .cs{display:inline}.btn{font-size:.88rem!important;min-height:42px}}'
+       'nav.jump{position:static!important;top:auto!important;flex-wrap:nowrap!important;justify-content:flex-start!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0 0 2px!important;z-index:auto!important}'
+       '.late{background:#fff8ec;border:1px solid #e7d3b0;border-radius:10px;padding:8px 12px;font-size:.92rem;margin:6px 0 12px;max-width:760px}'
        '</style>')
 
 PRODUCT = {'shirt': ('T-shirt', 'T-shirt · sticker · mug'), 'travel': ('design', None)}
@@ -79,8 +81,9 @@ def fix_card(a):
     word, line = PRODUCT[kind]
     a = re.sub(r'(<a class="btn"[^>]*aria-label=")(?:Shop on|See the [\w-]+ on) (Redbubble|TeePublic):',
                lambda m: f'{m.group(1)}See the {word} on {m.group(2)}:', a)
-    a = re.sub(r'(<a class="btn"[^>]*>)(?:Shop on|See the [\w-]+ on) (Redbubble|TeePublic)</a>',
-               lambda m: f'{m.group(1)}See the {word} on {m.group(2)}</a>', a)
+    short = word[0].upper() + word[1:]
+    a = re.sub(r'(<a class="btn"[^>]*>)(?:<span class="bt">)?(?:Shop on |See the [\w-]+ on |<span class="cl">[^<]*</span><span class="cs">[^<]*</span> on )(Redbubble|TeePublic)(?:</span>)?</a>',
+               lambda m: f'{m.group(1)}<span class="bt"><span class="cl">See the {word}</span><span class="cs">{short}</span> on {m.group(2)}</span></a>', a)
     a = a.replace('<p class="a"></p>', '').replace('<span class="alt-none" aria-hidden="true"></span>', '')
     if line and 'class="pt2"' not in a and '<div class="btns">' in a:
         a = a.replace('<div class="btns">', f'<p class="pt2">{line}</p><div class="btns">', 1)
@@ -103,7 +106,7 @@ def collapse(s):
                 u = re.search(r'<a class="btn" href="([^"]+)"', om.group(0)).group(1)
                 st = 'Redbubble' if 'redbubble' in u else 'TeePublic'
                 links.append(f'<a href="{u}" target="_blank" rel="noopener" data-umami-event="shop-click" data-umami-event-design="{oid}" '
-                             f'data-umami-event-store="{st}" data-umami-event-via="version">{html.escape(label)}</a>')
+                             f'data-umami-event-store="{st}" data-umami-event-via="version" aria-label="{html.escape(label, quote=True)} version on {st} (opens in a new tab)">{html.escape(label)}</a>')
                 ancs.append(f'<span class="anc" id="{oid}" data-x="{oid}"></span>')
                 s = s.replace(om.group(0), '', 1)
         if links and 'class="ver"' not in kc:
@@ -163,12 +166,39 @@ def page(f):
     s = re.sub(r'<a href="#q" class="nsrch"[^>]*>.*?</a>', '', s, flags=re.S)
     s = s.replace('<span class="ns" aria-hidden="true">Gifts</span>', '<span class="ns" aria-hidden="true">Family gifts</span>')
     s = s.replace('<span class="ns" aria-hidden="true">Xmas</span>', '<span class="ns" aria-hidden="true">Christmas</span>')
+    # the removed magnifier chip had a click handler; guard it (it broke the rest of the script)
+    s = s.replace("document.querySelector('.nsrch').addEventListener(", "(document.querySelector('.nsrch')||document.createElement('a')).addEventListener(")
+    # G: no repeated "sold on Redbubble and TeePublic" in page intros (the header says it)
+    def intro(m):
+        t = m.group(0)
+        t = t.replace(' T-shirts, stickers and more, sold on Redbubble and TeePublic.', '')
+        t = re.sub(r',? sold on Redbubble and TeePublic', '', t)
+        return t
+    s = re.sub(r'<p class="intro sub">.*?</p>', intro, s, flags=re.S)
+    # C: late-shopper line until 10 Jan 2027
+    import datetime
+    late = ('<p class="late">Missed the 25th? These make great New Year, birthday and &ldquo;just because&rdquo; gifts. '
+            'Check delivery dates on Redbubble.</p>')
+    s = re.sub(r'<p class="late">.*?</p>', '', s, flags=re.S)
+    if datetime.date.today() <= datetime.date(2027, 1, 10):
+        if f == 'christmas.html':
+            s = re.sub(r'(<h1 class="h2">[^<]*</h1><p class="intro sub">.*?</p>)', lambda m: m.group(1) + late, s, count=1, flags=re.S)
+        if f == 'index.html':
+            s = re.sub(r'(<section id="fav-christmas" class="shelf"><h2>.*?</h2><p class="intro sub">.*?</p>)', lambda m: m.group(1) + late, s, count=1, flags=re.S)
+    # G: family-gifts intro shorter, guide list as pills
+    if f == 'family-gifts.html':
+        s = re.sub(r'<p class="intro sub">For the in-laws.*?</p>', '<p class="intro sub">Retro gifts for in-laws, grandparents, retirees and hobby lovers.</p>', s, count=1, flags=re.S)
+        if '<p class="gguide">' in s:
+            row = ('<div class="recip"><span class="rl">Gift guides:</span>' +
+                   ''.join(f'<a href="{u}" data-umami-event="recip-click" data-umami-event-guide="{u}">{html.escape(t)}</a>' for u, t in GUIDES) + '</div>')
+            s = re.sub(r'<p class="gguide">.*?</p>', row, s, count=1, flags=re.S)
     # search results template
     s = s.replace('aria-label="Shop on \'+esc(r.st)+\': ', 'aria-label="See it on \'+esc(r.st)+\': ')
     s = s.replace('>Shop on \'+esc(r.st)+\'</a>', '>See it on \'+esc(r.st)+\'</a>')
     # cards
     s = CARD.sub(lambda m: fix_card(m.group(0)), s)
     s = collapse(s)
+    s = re.sub(r'(data-umami-event-store="(\w+)" data-umami-event-via="version")>([^<]+)</a>', lambda m: f'{m.group(1)} aria-label="{m.group(3)} version on {m.group(2)} (opens in a new tab)">{m.group(3)}</a>', s)
     # css
     if '</head>' in s and '<nav aria-label="Sections">' in s:
         s = re.sub(r'<style id="pf">.*?</style>', '', s, flags=re.S)

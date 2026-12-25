@@ -24,14 +24,14 @@ for f in glob.glob('*.html'):
     s = open(f, encoding='utf-8').read(); o = s
     for x in todo:
         did = 'w' + str(x['rb_id'])
-        pat = r'<article class="card"[^>]*(?:id|data-x)="' + did + r'"[^>]*>.*?</article>'
+        pat = r'<article class="card[^"]*"[^>]*(?:id|data-x)="' + did + r'"[^>]*>.*?</article>'
         for m in list(re.finditer(pat, s, re.S))[::-1]:
             a = m.group(0)
             if 'teepublic.com/t-shirt' in a: continue
             t = title_for(x); url = f"https://www.teepublic.com/t-shirt/{x['tp_id']}-{tp_slug(t)}"
             link = (f'<a class="alt-link" href="{url}" target="_blank" rel="noopener" aria-label="or on TeePublic: {html.escape(t, quote=True)} (opens in a new tab)" '
                     f'data-umami-event="shop-click" data-umami-event-design="{did}" data-umami-event-store="TeePublic">or on TeePublic</a>')
-            mm = re.search(r'<a class="btn"[^>]*>[^<]*</a>', a)
+            mm = re.search(r'<a class="btn"[^>]*>.*?</a>', a, re.S)
             if not mm: continue
             b = a[:mm.end()] + link + a[mm.end():]
             s = s[:m.start()] + b + s[m.end():]; tot += 1

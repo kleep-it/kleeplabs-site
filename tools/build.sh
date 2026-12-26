@@ -10,6 +10,8 @@ python3 tools/panel_fixes.py
 python3 tools/travel_build.py
 python3 tools/design_pages.py
 python3 tools/split_pages.py split
+python3 tools/ig_page.py
+python3 tools/campaign_tag.py
 # safety: every design page must be in the sitemap
 n_d=$(ls d/*.html | wc -l); n_s=$(grep -o 'kleeplabs.com/d/[^<]*</loc>' sitemap.xml | wc -l)
 [ "$n_d" = "$n_s" ] || { echo "SITEMAP MISMATCH: $n_d design pages, $n_s in sitemap"; exit 1; }

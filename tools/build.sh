@@ -15,4 +15,5 @@ python3 tools/campaign_tag.py
 # safety: every design page must be in the sitemap
 n_d=$(ls d/*.html | wc -l); n_s=$(grep -o 'kleeplabs.com/d/[^<]*</loc>' sitemap.xml | wc -l)
 [ "$n_d" = "$n_s" ] || { echo "SITEMAP MISMATCH: $n_d design pages, $n_s in sitemap"; exit 1; }
+python3 tools/count_fix.py
 python3 tools/lastmod.py

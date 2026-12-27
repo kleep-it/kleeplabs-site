@@ -46,6 +46,8 @@ def fix(m):
     body = open(f, encoding='utf-8').read()
     # the 'More like this' strip reshuffles whenever designs are added: not a real change
     body = re.sub(r'<section class="more">.*?</section>', '', body, flags=re.S)
+    # template CSS/JS changes are not content changes
+    body = re.sub(r'<(style|script)\b.*?</\1>', '', body, flags=re.S)
     h = hashlib.sha1(body.encode()).hexdigest()
     old = state.get(loc)
     if old and old[0] == h:

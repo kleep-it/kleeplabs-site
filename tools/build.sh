@@ -10,6 +10,7 @@ python3 tools/panel_fixes.py
 python3 tools/travel_build.py
 python3 tools/design_pages.py
 python3 tools/split_pages.py split
+python3 tools/rb_deeplink.py
 python3 tools/ig_page.py
 python3 tools/campaign_tag.py
 # safety: every design page must be in the sitemap

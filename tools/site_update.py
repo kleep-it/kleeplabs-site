@@ -198,6 +198,7 @@ for c in ['hong-kong', 'india', 'indonesia', 'malaysia', 'singapore', 'south-kor
 for c in ['argentina', 'brazil', 'chile', 'mexico', 'peru']: REG[c] = 'latam'
 for c in ['egypt', 'kenya', 'morocco', 'south-africa']: REG[c] = 'africa'
 REG['new-zealand'] = 'australia'
+REG['canada'] = 'canada'; REG['usa'] = 'usa'; REG['united-states'] = 'usa'; REG['japan'] = 'japan'; REG['australia'] = 'australia'
 REGION_LABEL = [('usa', 'USA'), ('canada', 'Canada'), ('europe', 'Europe'), ('japan', 'Japan'), ('asia', 'Asia'),
                 ('latam', 'Latin America'), ('africa', 'Africa'), ('australia', 'Australia &amp; NZ')]
 

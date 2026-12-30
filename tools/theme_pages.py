@@ -151,6 +151,7 @@ PAGES.update({
    ('For craft beer fans', 'For the swirl, the sniff and the verdict.', ['Craft Beer', 'Tasting Notes', 'Beer Recipe', 'Belgian Beer', 'Pale Ale']),
    ('For dads and family', 'More in-law jokes on the <a href="/in-law-gifts">in-law gifts</a> page.', ['Will Trade Dad Jokes', 'Dad-to-Be', 'Beer – Because the In-Laws']),
    ('For travelers and easy weekends', 'More European humor on the <a href="/funny-european-gifts">European gifts</a> page.', ['I Can Say Cheers', 'Weekend Plan']),
+   ('For brewers, pubs and lazy days', 'Homebrewing, the after-match pint, stout by the fire and a day on the lake.', ['Homebrewer', 'Rugby and Beer', 'Stout and Proud', 'Fishing – Mostly']),
   ],
   faq=[
    ('What is a good gift for a craft beer lover?', 'A joke about how they taste beer, such as {Craft Beer} or {Tasting Notes}, or about brewing, such as {Beer Recipe}.'),
@@ -168,8 +169,8 @@ PAGES.update({
   jump=False, gjump='Jump to a country',
   groups=[
    ('France', 'Apéro: the French pre-dinner drink and nibbles.', ['Je Râle', 'Apéro Definition', "Doctor's Orders", 'In Fromage We Trust', 'Bonjour First', 'French Uniform'], 'France'),
-   ('Italy', 'Second helpings are not optional.', ['Ananas Sulla Pizza', 'Italian Grandma'], 'Italy'),
-   ('Germany, Spain, the Netherlands and Britain', 'Early trains, late dinners, honest opinions and polite apologies.', ['German Time', 'Spanish Time', 'Dutch', 'British Sorry'], 'Germany, Spain, NL, UK'),
+   ('Italy', 'Second helpings are not optional.', ['Ananas Sulla Pizza', 'Italian Grandma', 'Italian Hand Gestures'], 'Italy'),
+   ('Germany, Spain, the Netherlands and Britain', 'Early trains, late dinners, honest opinions and polite apologies.', ['German Time', 'Spanish Time', 'Dutch', 'British Sorry', 'Tea First'], 'Germany, Spain, NL, UK'),
   ],
   faq=[
    ('Will a French or Italian friend find these funny?', 'That’s the idea: each is a joke people in that country already make about themselves, written with affection.'),

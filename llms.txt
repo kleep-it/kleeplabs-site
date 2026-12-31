@@ -18,7 +18,7 @@
 - [Funny European gifts](https://kleeplabs.com/funny-european-gifts)
 
 ## Design pages
-Each design has its own page at https://kleeplabs.com/d/<name> (934 pages, all listed in the [sitemap](https://kleeplabs.com/sitemap.xml)), with the image, the store links and similar designs.
+Each design has its own page at https://kleeplabs.com/d/<name> (944 pages, all listed in the [sitemap](https://kleeplabs.com/sitemap.xml)), with the image, the store links and similar designs.
 
 ## Where to buy
 - [KleepLabs on Redbubble](https://www.redbubble.com/people/KleepLabs/shop)

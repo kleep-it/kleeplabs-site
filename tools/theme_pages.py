@@ -106,7 +106,7 @@ PAGES.update({
   intro='Ballet life runs on buns, barres and very long recitals. These retro designs are for the dancer who always has to stretch, the parent holding the hairpins and the grandparents already crying in the front row.',
   jump=False,
   groups=[
-   ('For the dancer', 'Stretching, barre and coffee, in that order.', ["I Can't, I Have to Stretch", 'Coffee First', 'Pointe Taken', 'Plié Now', "I Can't, I Have a Barre Lesson", 'Ballet Life', 'Adult Ballerina', 'Ballet Is the Best Workout']),
+   ('For the dancer', 'Stretching, barre and coffee, in that order.', ["I Can't, I Have to Stretch", 'Coffee First', 'Pointe Taken', 'Plié Now', "I Can't, I Have a Barre Lesson", 'Ballet Life', 'Adult Ballerina', 'Adult Ballet', 'Ballet Is the Best Workout']),
    ('For ballet parents and grandparents', 'For the bun experts, drivers and front-row criers.', ['Ballet Recital', 'Ballet Mom Definition', 'Ballet Dad', 'Ballet Grandma', 'Ballet Grandpa']),
    ('For little dancers', 'Each product page shows which sizes are offered.', ['Tutu Cute to Care', 'Little Ballerina']),
    ('For the ballet teacher and Nutcracker season', 'For the teacher who runs the barre, and everyone who survives Nutcracker season.', ['Ballet Teacher', 'Nutcracker Season Survivor']),
@@ -130,6 +130,7 @@ PAGES.update({
    ('Ice hockey and skating', 'For rink parents and the hockey-versus-skating debate.', ['Hockey Mom', 'Hockey Dad', 'Hockey – Figure Skating', 'Figure Skating'], 'Ice hockey and skating'),
    ('Rugby', 'Hard hits, warm hearts.', ['Rugby – Football for People', 'Rugby – 80 Minutes'], 'Rugby'),
    ('Racket sports and golf', 'For new knees and old swings.', ['Pickleball', 'Padel', 'Golf'], 'Racket sports and golf'),
+   ('Cycling', 'For riders who plan the route around the café.', ['Cyclist'], 'Cycling'),
    ('On the snow and the water', 'Lift lines, calm days and one very fast walrus.', ['Skiers Sit on Lifts', 'Sail Power', "Real Sailors Don't Need an Engine", 'Why Wait for Wind'], 'Snow and water'),
   ],
   extra='More for dancers: <a href="/ballet-gifts">Ballet gifts</a>, from ballet moms to Nutcracker season.',
@@ -168,7 +169,7 @@ PAGES.update({
   intro='Every country has a habit its neighbors tease it about, and its own people laugh at it loudest. These retro designs celebrate French cheese, Italian grandmas, German punctuality, Spanish dinner at 10, Dutch honesty and the British “sorry”.',
   jump=False, gjump='Jump to a country',
   groups=[
-   ('France', 'Apéro: the French pre-dinner drink and nibbles.', ['Je Râle', 'Apéro Definition', "Doctor's Orders", 'In Fromage We Trust', 'Bonjour First', 'French Uniform'], 'France'),
+   ('France', 'Apéro: the French pre-dinner drink and nibbles.', ['Je Râle', 'Apéro Definition', "Doctor's Orders", 'In Fromage We Trust', 'Bonjour First', 'French Uniform', 'French Fast Food'], 'France'),
    ('Italy', 'Second helpings are not optional.', ['Ananas Sulla Pizza', 'Italian Grandma', 'Italian Hand Gestures'], 'Italy'),
    ('Germany, Spain, the Netherlands and Britain', 'Early trains, late dinners, honest opinions and polite apologies.', ['German Time', 'Spanish Time', 'Dutch', 'British Sorry', 'Tea First'], 'Germany, Spain, NL, UK'),
   ],
